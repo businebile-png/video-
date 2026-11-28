@@ -39,6 +39,15 @@ type Out = (x: unknown) => void;
 export async function videoCommand(cmd: string, pos: string[], flags: Record<string, string | boolean>, db: Db, cfg: AppConfig, out: Out): Promise<boolean> {
   const list = (v: unknown) => (typeof v === 'string' ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined);
   const log = (l: string) => console.error(l);
+  // A redone video keeps the look chosen when it was made or adapted (an adapted copy must not take its source's).
+  const keepLook = (id: string, template?: string | null) => {
+    if (!template) return;
+    const row = db.get('SELECT video_json FROM slideshows WHERE id = ?', id);
+    const spec = parseJson<any>(row?.video_json, null);
+    if (!spec) return;
+    spec.template = template;
+    db.run('UPDATE slideshows SET video_json = ?, template = ?, updated_at = ? WHERE id = ?', JSON.stringify(spec), template, new Date().toISOString(), id);
+  };
   const produce = async (id: string) => {
     const steps: Record<string, unknown> = {};
     steps.voix = await stepVoice(db, id);
@@ -247,6 +256,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
         const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
         const wasStatus = row.status;
         createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:voix-main`}, id);
+        keepLook(id, old.template ?? row.template);
         // A video already scheduled stays scheduled (its current version goes out if the new voice is late).
         db.run('UPDATE slideshows SET status = ?, updated_at = ? WHERE id = ?', ['scheduled', 'published'].includes(wasStatus) ? wasStatus : 'awaiting_voice', new Date().toISOString(), id);
       }
@@ -352,6 +362,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
           const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
           db.run("UPDATE slideshows SET status = 'draft', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
           createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: (flags.voice as string) ?? videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:redo`}, id);
+          keepLook(id, old.template ?? row.template);
           const steps = await produce(id);
           if (!(steps.controle as any).ok) throw new Error(`contrôle qualité : ${(steps.controle as any).erreurs.map((e: any) => e.message).join(' ; ')}`);
           let planned: unknown = null;
