@@ -31,7 +31,7 @@ const SCENE_GAP_MS = 300;
 
 export class VoiceUnavailable extends Error {}
 
-function runPython(python: string, script: string, command: string, job: unknown, workDir: string, timeoutMs: number): Promise<any> {
+export function runPython(python: string, script: string, command: string, job: unknown, workDir: string, timeoutMs: number): Promise<any> {
   const jobFile = path.join(ensureDir(workDir), `${command}-${process.pid}-${Date.now()}.json`);
   fs.writeFileSync(jobFile, JSON.stringify(job));
   return new Promise((resolve, reject) => {
@@ -65,7 +65,11 @@ export async function voiceStatus(def: VoiceDef, fresh = false): Promise<{ok: bo
   if (!fresh && statusCache.has(def.id)) return statusCache.get(def.id)!;
   let st: {ok: boolean; reason?: string; detail?: any};
   const missing = (files: string[]) => files.filter((f) => !fs.existsSync(f)).map((f) => path.relative(ROOT, f));
-  if (def.engine === 'chatterbox') {
+  if (def.engine === 'manual') {
+    // Files made by hand (TTSMaker): nothing to install, the transcriber checks and times them.
+    const m = missing([PY_VOICE, path.join(FILES.whisper, 'model.bin')]);
+    st = m.length ? {ok: false, reason: `réécoute non installée : ${m.join(', ')}`} : {ok: true, detail: 'fichiers fournis par l’utilisateur'};
+  } else if (def.engine === 'chatterbox') {
     const m = missing([PY_CB, PY_VOICE, path.join(FILES.chatterbox, 't3_mtl23ls_v2.safetensors'), path.join(MODELS, 'voice-refs', def.ref ?? 'claire.wav'), path.join(FILES.whisper, 'model.bin')]);
     st = m.length ? {ok: false, reason: `non installée (bash scripts/setup-voice.sh) : ${m.join(', ')}`} : {ok: true};
   } else if (def.engine === 'kokoro') {
@@ -108,6 +112,56 @@ export interface SynthesisRequest {
   seed: number;
   outDir: string;
   ref: string;
+  /** Voice recorded outside the machine (TTSMaker files sent by the user), already joined in script order. */
+  importedFile?: string;
+}
+
+/** The chosen voice is made by hand (TTSMaker): the video waits for its files instead of using another voice. */
+export class VoiceAwaited extends Error {}
+
+/**
+ * Start and end of each scene in a voice recorded as a whole (imported file): the script words are aligned to
+ * the words the transcriber heard (edit-distance alignment), then each scene spans its first to its last word.
+ */
+export function boundsFromWords(parts: string[], heard: WordTiming[], total: number): Array<{start: number; end: number}> {
+  const ref: Array<{tok: string; part: number}> = [];
+  parts.forEach((p, i) => spokenTokens(ttsText(p)).forEach((tok) => ref.push({tok, part: i})));
+  const hyp: Array<{tok: string; word: number}> = [];
+  heard.forEach((w, k) => spokenTokens(w.text).forEach((tok) => hyp.push({tok, word: k})));
+  const n = ref.length;
+  const m = hyp.length;
+  const D: Uint16Array[] = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = 0; i <= n; i++) D[i][0] = i;
+  for (let j = 0; j <= m; j++) D[0][j] = j;
+  for (let i = 1; i <= n; i++)
+    for (let j = 1; j <= m; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (ref[i - 1].tok === hyp[j - 1].tok ? 0 : 1));
+  const first: Array<number | null> = parts.map(() => null);
+  const last: Array<number | null> = parts.map(() => null);
+  for (let i = n, j = m; i > 0 && j > 0; ) {
+    const sub = D[i - 1][j - 1] + (ref[i - 1].tok === hyp[j - 1].tok ? 0 : 1);
+    if (D[i][j] === sub) {
+      const part = ref[i - 1].part;
+      const w = hyp[j - 1].word;
+      first[part] = w;
+      if (last[part] === null) last[part] = w;
+      i--;
+      j--;
+    } else if (D[i][j] === D[i - 1][j] + 1) i--;
+    else j--;
+  }
+  const out = parts.map((_, i) => ({start: first[i] !== null ? heard[first[i]!].start : NaN, end: last[i] !== null ? heard[last[i]!].end : NaN}));
+  // Scenes the transcriber missed take the time between their neighbours; times never go backwards.
+  for (let i = 0; i < out.length; i++) {
+    const prevEnd = i ? out[i - 1].end : 0;
+    if (Number.isNaN(out[i].start)) out[i].start = prevEnd;
+    if (Number.isNaN(out[i].end)) {
+      const next = out.slice(i + 1).find((x) => !Number.isNaN(x.start));
+      out[i].end = next ? Math.max(out[i].start, next.start) : total;
+    }
+    out[i].start = Math.max(out[i].start, prevEnd);
+    out[i].end = Math.min(Math.max(out[i].end, out[i].start + 0.2), total);
+  }
+  return out.map((b) => ({start: round3(b.start), end: round3(b.end)}));
 }
 
 /** Sentences of a text, never cut inside an abbreviation, a number or a brand (« Systeme.io », « 2.5 », « etc. »). */
@@ -387,6 +441,8 @@ const round3 = (x: number) => Math.round(x * 1000) / 1000;
 /** Narration for one video: first voice of the chain that works, then transcription and word timings. */
 export async function synthesize(db: Db, req: SynthesisRequest): Promise<VoiceTrack> {
   ensureDir(req.outDir);
+  const manual = loadMedia().voices.find((v) => v.id === req.voice && v.engine === 'manual');
+  if (manual) return importedTrack(db, manual, req);
   const chain = voiceChain(req);
   const warnings: string[] = [];
   for (const def of chain) {
@@ -438,6 +494,37 @@ export async function synthesize(db: Db, req: SynthesisRequest): Promise<VoiceTr
     return {provider: def.id, voice: def.label, file, seconds, words, parts: bounds, mismatch, costEur: take.costEur, assetId, warnings};
   }
   throw new VoiceUnavailable(`Aucune voix disponible : ${warnings.join(' ; ') || 'aucune voix pour cette langue'}`);
+}
+
+/** A voice recorded by hand (TTSMaker files joined in script order): checked, timed scene by scene, word by word. */
+async function importedTrack(db: Db, def: VoiceDef, req: SynthesisRequest): Promise<VoiceTrack> {
+  if (!req.importedFile || !fs.existsSync(req.importedFile)) throw new VoiceAwaited(`voix ${def.label} à fournir pour cette vidéo (video:voice-pack, puis video:voice-import)`);
+  const file = path.join(req.outDir, 'voice.wav');
+  // 24 kHz mono, silences trimmed at both ends, like the voices made here.
+  const conv = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', req.importedFile, '-ac', '1', '-ar', '24000', '-af', 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse', file]);
+  if (conv.status !== 0) throw new Error(`fichier voix illisible : ${conv.stderr?.toString().slice(0, 200)}`);
+  const seconds = readWav(file).data.length / 24000;
+  const stt = await runPython(PY_VOICE, 'voice_local.py', 'stt', {model: FILES.whisper, audio: file, language: req.language.slice(0, 2).toLowerCase()}, req.outDir, 10 * 60_000);
+  const heard: WordTiming[] = stt.words ?? [];
+  const bounds = boundsFromWords(req.parts, heard, seconds);
+  const words = alignWords(req.parts, bounds, heard);
+  const said = spokenTokens(req.parts.map(ttsText).join(' '));
+  const mismatch = said.length ? Math.round((editDistance(said, spokenTokens(stt.text ?? '')) / said.length) * 1000) / 1000 : 0;
+  const chars = req.parts.join(' ').length;
+  logCall(db, {provider: def.id, kind: 'tts', ref: req.ref, ok: true, units: chars, unit: 'caractères', costEur: 0, ms: 0});
+  const assetId = recordAsset(db, {
+    kind: 'voice',
+    provider: def.id,
+    file,
+    license: def.license,
+    licenseUrl: def.licenseUrl,
+    commercialOk: def.commercial === true,
+    attribution: def.credit,
+    meta: {voice: def.label, engine: def.engine, seconds, chars, mismatch, heard: stt.text, source: path.basename(req.importedFile)},
+    costEur: 0,
+  });
+  const warnings = mismatch > 0.15 ? [`fichier fourni : ${Math.round(mismatch * 100)} % de mots entendus différemment du script`] : [];
+  return {provider: def.id, voice: def.label, file, seconds, words, parts: bounds, mismatch, costEur: 0, assetId, warnings};
 }
 
 /** A sample sentence per language, read by a voice so the user can listen before choosing. */

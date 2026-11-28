@@ -1,4 +1,6 @@
 import type {Db} from '../core/db.js';
+import {VoiceAwaited} from './voice.js';
+import {addToPack} from './manual-voice.js';
 import {isStopped} from '../core/control.js';
 import {agentLog, STEP_AGENT} from '../brain/journal.js';
 import type {AppConfig} from '../core/config.js';
@@ -210,6 +212,14 @@ async function runJob(db: Db, cfg: AppConfig, router: AiRouter, batch: any, req:
     set({status: 'done', progress: 1, finished_at: nowIso(), cost_eur: cost, error: null});
     log(`✓ ${id} prête`);
   } catch (e) {
+    // A voice made by hand (TTSMaker) is not a failure: the video waits for its files, its texts join the pack.
+    if (e instanceof VoiceAwaited && slideshowId) {
+      addToPack(db, [slideshowId]);
+      db.run("UPDATE slideshows SET status = 'awaiting_voice', updated_at = ? WHERE id = ?", nowIso(), slideshowId);
+      set({status: 'awaiting_voice', error: (e as Error).message.slice(0, 500), finished_at: nowIso()});
+      log(`… ${slideshowId} attend sa voix (TTSMaker) : textes ajoutés au paquet`);
+      return;
+    }
     const cost = slideshowId ? (db.get("SELECT ROUND(COALESCE(SUM(cost_eur), 0), 4) AS c FROM provider_calls WHERE ref = ?", slideshowId)?.c ?? 0) : 0;
     set({status: 'failed', error: (e as Error).message.slice(0, 500), finished_at: nowIso(), cost_eur: cost});
     log(`✗ vidéo ${job.position + 1} : ${(e as Error).message}`);

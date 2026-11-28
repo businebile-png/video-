@@ -9,6 +9,7 @@ import {tmpDb} from './helpers.js';
 import {accountSubId, affiliateReport, ensureAccountLinks, ensureVideoLink, importAffiliateCsv, importSmartlinkRows, recordEvent, videoSubId, withSubId} from '../src/affiliate/affiliate.js';
 import {getAccount} from '../src/core/accounts.js';
 import {probabilityBest} from '../src/experiments/ab.js';
+import {addDays, zonedInstant, zonedParts} from '../src/core/util.js';
 
 describe('contrôle qualité des vidéos issues de carrousels', () => {
   it('ignore les images de l’ancien carrousel (la vidéo est contrôlée sur son MP4)', async () => {
@@ -88,7 +89,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe('STOP GLOBAL et autopilote', () => {
   it('suspend les posts Zernio à venir, bloque la file, puis les replanifie à la reprise', async () => {
     const {db, cfg} = tmpDb();
-    const at = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    // A fixed hour far from the reserved video times (10:00 and 20:00), three days ahead.
+    const at = zonedInstant(addDays(zonedParts(new Date(), cfg.accounts.timezone).dateKey, 3), '12:30', cfg.accounts.timezone).toISOString();
     const now = new Date().toISOString();
     db.upsert('schedule', {id: 'z1', slideshow_id: 'ss_z1', account_id: 'tiktok-12eure21', platform: 'tiktok', provider: 'zernio', scheduled_for: at, status: 'queued_remote', provider_post_id: 'post-z1', attempts: 1, max_attempts: 3, created_at: now, updated_at: now});
     db.upsert('schedule', {id: 'p1', slideshow_id: 'ss_p1', account_id: 'youtube-zzetu', platform: 'youtube', provider: 'zernio', scheduled_for: new Date(Date.now() + 3_600_000).toISOString(), status: 'planned', attempts: 0, max_attempts: 3, created_at: now, updated_at: now});
@@ -165,5 +167,39 @@ describe('script : ce qui est dit correspond à ce qui est montré', () => {
   it('dit « La solution : » au lieu de « À faire : » (entendu « affaire »)', () => {
     expect(speak('Erreur : Créer avant de vendre. À faire : Teste l’intérêt.')).toBe('Erreur : Créer avant de vendre. La solution : Teste l’intérêt.');
     expect(speak('Il reste beaucoup à faire.')).toBe('Il reste beaucoup à faire.');
+  });
+});
+
+import {piecesFor, addToPack, matchTranscript, pending} from '../src/video/manual-voice.js';
+import {boundsFromWords} from '../src/video/voice.js';
+
+describe('voix faites à la main (TTSMaker)', () => {
+  it('découpe le texte en morceaux de 480 caractères au plus, sans couper une phrase', () => {
+    const long = 'Phrase numéro un, assez longue pour peser dans le compte. '.repeat(12).trim();
+    const pieces = piecesFor(['Accroche courte.', long, 'Systeme.io réunit tout. Lien en bio.']);
+    for (const p of pieces) expect(p.text.length).toBeLessThanOrEqual(480);
+    expect(pieces.map((p) => p.text).join(' ')).toContain('Système point io');
+    expect(pieces.at(-1)!.text).toContain('Le lien est dans ma bio');
+    expect(pieces.flatMap((p) => p.scenes)).toEqual(expect.arrayContaining([0, 1, 2]));
+  });
+  it('retrouve à l’écoute à quelle vidéo et quel morceau appartient un fichier', () => {
+    const {db} = tmpDb();
+    db.setSetting('voice.pending', {
+      a: {id: 'a', account: 'tiktok-12eure21', slot: null, received: {}, since: '', pieces: [{n: 1, text: 'Ce qui bloque ta formation en ligne, et comment corriger.', scenes: [0]}, {n: 2, text: 'Le lien est dans ma bio. Enregistre cette vidéo.', scenes: [1]}]},
+      b: {id: 'b', account: 'tiktok-12eure21', slot: null, received: {}, since: '', pieces: [{n: 1, text: 'Cinq choses à savoir sur les formules de Systeme.io.', scenes: [0]}]},
+    });
+    expect(matchTranscript(db, 'le lien est dans ma bio enregistre cette vidéo')).toMatchObject({id: 'a', n: 2});
+    expect(matchTranscript(db, '5 choses à savoir sur les formules de système.io')).toMatchObject({id: 'b', n: 1});
+    expect(matchTranscript(db, 'une phrase qui ne correspond à rien du tout ici')).toBeNull();
+    expect(pending(db).length).toBe(2);
+    void addToPack;
+  });
+  it('place chaque scène entre son premier et son dernier mot entendus', () => {
+    const w = (text: string, start: number) => ({text, start, end: start + 0.3});
+    const heard = [w('Bonjour', 0.1), w('à', 0.5), w('tous.', 0.8), w('Voici', 1.6), w('la', 1.9), w('suite.', 2.2), w('Fin.', 3.4)];
+    const b = boundsFromWords(['Bonjour à tous.', 'Voici la suite.', 'Fin.'], heard, 4);
+    expect(b[0]).toEqual({start: 0.1, end: 1.1});
+    expect(b[1]).toEqual({start: 1.6, end: 2.5});
+    expect(b[2]).toEqual({start: 3.4, end: 3.7});
   });
 });

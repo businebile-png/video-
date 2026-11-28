@@ -124,7 +124,7 @@ export async function stepVoice(db: Db, id: string): Promise<string> {
   if (spec.voice.mode !== 'voix') return 'format sans voix';
   const parts = spec.script.scenes.map((s) => s.narration || s.text.title || '…');
   try {
-    const v = await synthesize(db, {parts, voice: spec.voice.id, gender: spec.voice.gender, speed: spec.voice.speed, intonation: spec.voice.intonation, language: spec.voice.language, pitch: spec.voice.pitch ?? 0, seed: seedNum(id) % 100000, outDir: workDir(id), ref: id});
+    const v = await synthesize(db, {importedFile: (prod as any).importedVoice?.file, parts, voice: spec.voice.id, gender: spec.voice.gender, speed: spec.voice.speed, intonation: spec.voice.intonation, language: spec.voice.language, pitch: spec.voice.pitch ?? 0, seed: seedNum(id) % 100000, outDir: workDir(id), ref: id});
     prod.voice = v;
     linkAsset(db, id, v.assetId, 'voix');
     // The French voices come from recordings under CC BY 4.0: the credit goes in the description (studio practice).

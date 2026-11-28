@@ -9,3 +9,6 @@ var/
 models/
 __pycache__/
 .cache/
+.venv-piper/
+.venv-pocket/
+.venv-qwen/

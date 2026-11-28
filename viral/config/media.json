@@ -3,6 +3,20 @@
   "note": "Fournisseurs de voix, d'images et de vidéos de l'usine. Un fournisseur n'est utilisé que si sa licence autorise l'usage commercial (publicité affiliée) et s'il a répondu à un vrai essai (npm run viral -- video:providers). Ordre = ordre de repli.",
   "voices": [
     {
+      "id": "ttsmaker",
+      "label": "TTSMaker (fichiers fournis)",
+      "engine": "manual",
+      "language": "fr-FR",
+      "gender": "female",
+      "accent": "France",
+      "style": "voix de femme choisie sur ttsmaker.com, la même pour toutes les vidéos",
+      "license": "TTSMaker Free : usage commercial autorisé, l'utilisateur détient les droits des fichiers générés (20 000 caractères par semaine, 500 par conversion, sans API)",
+      "licenseUrl": "https://ttsmaker.com/copyright_and_commercial_license_terms/en",
+      "commercial": true,
+      "eurPerMChar": 0,
+      "speed": "à la main : 2 à 3 morceaux par vidéo"
+    },
+    {
       "id": "claire",
       "label": "Claire",
       "engine": "chatterbox",

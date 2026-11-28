@@ -203,6 +203,12 @@ async function autopilotProduction(db: Db, cfg: AppConfig, log: (l: string) => v
       out.push({compte: account.id, ignore: reason});
       continue;
     }
+    // Hand-made voices (TTSMaker): no more than 3 videos waiting for their files per account.
+    const waiting = db.get<{n: number}>("SELECT COUNT(*) AS n FROM slideshows WHERE account_id = ? AND status = 'awaiting_voice'", account.id)!.n;
+    if (waiting >= 3) {
+      out.push({compte: account.id, ignore: `${waiting} vidéos attendent déjà leur voix TTSMaker (paquet : video:voice-pack)`});
+      continue;
+    }
     const want = ap.perAccount[account.id] ?? ap.videosPerDay;
     const today = new Date().toISOString().slice(0, 10);
     const madeToday = db.get<{n: number}>("SELECT COUNT(*) AS n FROM slideshows WHERE account_id = ? AND kind = 'video' AND substr(created_at, 1, 10) = ? AND status NOT IN ('rejected')", account.id, today)!.n;

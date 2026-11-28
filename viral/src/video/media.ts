@@ -8,7 +8,7 @@ import {id as newId, nowIso, parseJson, sha256} from '../core/util.js';
 export interface VoiceDef {
   id: string;
   label: string;
-  engine: 'chatterbox' | 'kokoro' | 'elevenlabs' | 'google';
+  engine: 'chatterbox' | 'kokoro' | 'elevenlabs' | 'google' | 'manual';
   voice?: string;
   /** Chatterbox: reference recording (models/voice-refs). */
   ref?: string;

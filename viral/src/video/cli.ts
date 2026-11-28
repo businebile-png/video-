@@ -232,6 +232,102 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       out({copie: a.id, revoix: a.revoice, ...steps, fichier: r.file, controle: {ok: q.ok, score: q.score, erreurs: q.errors}});
       return true;
     }
+    case 'video:voice-pack': {
+      // Voices made by hand on TTSMaker: prepares the final script of each video (--prepare rebuilds it with the
+      // latest fixes and the account's look), lists the pieces to generate and writes the page to follow.
+      const {addToPack, pending, packHtml} = await import('./manual-voice.js');
+      const {getAccount, videoSettings} = await import('../core/accounts.js');
+      const ids = pos.length ? pos : pending(db).map((p) => p.id);
+      for (const id of flags.prepare ? ids : []) {
+        const row = db.get('SELECT * FROM slideshows WHERE id = ?', id);
+        if (!row || row.kind !== 'video') throw new Error(`vidéo inconnue : ${id}`);
+        const slides = parseJson<Slide[]>(row.slides_json, []);
+        const old = parseJson<any>(row.video_json, {});
+        const account = getAccount(db, row.account_id);
+        const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
+        const wasStatus = row.status;
+        createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:voix-main`}, id);
+        // A video already scheduled stays scheduled (its current version goes out if the new voice is late).
+        db.run('UPDATE slideshows SET status = ?, updated_at = ? WHERE id = ?', ['scheduled', 'published'].includes(wasStatus) ? wasStatus : 'awaiting_voice', new Date().toISOString(), id);
+      }
+      const list = addToPack(db, ids);
+      const fs = await import('node:fs');
+      const pathm = await import('node:path');
+      const {PATHS} = await import('../core/paths.js');
+      const outFile = (flags.out as string) ?? pathm.join(PATHS.var, 'exports', 'voix-a-generer.html');
+      fs.mkdirSync(pathm.dirname(outFile), {recursive: true});
+      fs.writeFileSync(outFile, packHtml(pending(db), String(flags.voice ?? 'la même voix de femme française à chaque fois')));
+      out({page: outFile, videos: list.length, morceaux: list.reduce((a, p) => a + p.pieces.length, 0), caracteres: list.reduce((a, p) => a + p.pieces.reduce((b, x) => b + x.text.length, 0), 0)});
+      return true;
+    }
+    case 'video:voice-import': {
+      // MP3 files from TTSMaker, in any order: each one is recognised by listening to it, kept, and every video
+      // that has all its pieces is produced, checked and scheduled (or replaces its scheduled version).
+      const {matchTranscript, receive, dropFromPack} = await import('./manual-voice.js');
+      const {runPython} = await import('./voice.js');
+      const pathm = await import('node:path');
+      const {PATHS} = await import('../core/paths.js');
+      const {loadSpec, saveSpec} = await import('./produce.js');
+      const {schedule} = await import('../publish/scheduler.js');
+      const {runDue} = await import('../publish/runner.js');
+      const done: Record<string, string> = {};
+      const report: unknown[] = [];
+      for (const f of pos) {
+        const stt: any = await runPython(pathm.join(PATHS.root, '.venv-voice', 'bin', 'python'), 'voice_local.py', 'stt', {model: pathm.join(PATHS.root, 'models', 'whisper', 'small'), audio: pathm.resolve(f), language: 'fr'}, pathm.join(PATHS.var, 'voices', 'tmp'), 10 * 60_000);
+        const m = matchTranscript(db, stt.text ?? '');
+        if (!m) {
+          report.push({fichier: pathm.basename(f), reconnu: false, entendu: String(stt.text ?? '').slice(0, 120)});
+          continue;
+        }
+        const r = receive(db, m.id, m.n, f);
+        report.push({fichier: pathm.basename(f), video: m.id, morceau: m.n, ressemblance: m.score, manquants: r.missing});
+        if (r.complete && r.joined) done[m.id] = r.joined;
+      }
+      const made: unknown[] = [];
+      for (const [id, joined] of Object.entries(done)) {
+        try {
+          const {spec} = loadSpec(db, id);
+          (spec.production as any).importedVoice = {file: joined, at: new Date().toISOString()};
+          delete (spec.production as any).steps?.voice;
+          saveSpec(db, id, spec);
+          const steps = await produce(id);
+          if (!(steps.controle as any).ok) throw new Error(`contrôle qualité : ${(steps.controle as any).erreurs.map((e: any) => e.message).join(' ; ')}`);
+          const sched = db.get("SELECT * FROM schedule WHERE slideshow_id = ? AND status IN ('planned', 'queued_remote', 'deferred') ORDER BY scheduled_for LIMIT 1", id);
+          let planned: unknown;
+          if (flags['no-replace']) {
+            planned = {note: 'vidéo refaite, publication inchangée (--no-replace)'};
+          } else if (sched) {
+            const pid = String(sched.provider_post_id ?? '');
+            if (sched.status === 'queued_remote' && sched.provider === 'zernio' && pid && !pid.startsWith('metricool:')) {
+              const del = await fetch(`https://zernio.com/api/v1/posts/${pid}`, {method: 'DELETE', headers: {Authorization: `Bearer ${process.env.ZERNIO_API_KEY ?? 'proxy'}`}, signal: AbortSignal.timeout(30_000)});
+              if (!del.ok) throw new Error(`Zernio refuse de retirer l’ancienne version (HTTP ${del.status})`);
+            }
+            if (pid.startsWith('metricool:')) planned = {creneau: sched.scheduled_for, note: `ancienne version chez Metricool (${pid}) : à remplacer avec le connecteur`};
+            else {
+              db.run("UPDATE schedule SET status = 'planned', provider_post_id = NULL, permalink = NULL, attempts = 0, last_error = NULL, updated_at = ? WHERE id = ?", new Date().toISOString(), sched.id);
+              db.run("UPDATE slideshows SET status = 'scheduled', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
+              if (sched.provider === 'zernio') await runDue(db, cfg, {only: sched.id, leadMinutes: 400 * 60});
+              const r2 = db.get('SELECT status, provider_post_id, scheduled_for FROM schedule WHERE id = ?', sched.id);
+              planned = {creneau: r2?.scheduled_for, statut: r2?.status, distant: r2?.provider_post_id ?? null};
+            }
+          } else {
+            await syncRemote(db).catch(() => null);
+            const sch = schedule(db, cfg, id);
+            await runDue(db, cfg, {only: sch.id, leadMinutes: 400 * 60});
+            const r2 = db.get('SELECT status, provider_post_id FROM schedule WHERE id = ?', sch.id);
+            planned = {creneau: sch.at, statut: r2?.status, distant: r2?.provider_post_id ?? null};
+          }
+          if (!flags['no-replace']) dropFromPack(db, id);
+          made.push({video: id, ok: true, controle: (steps.controle as any).score, programmation: planned});
+          log(`✓ voix TTSMaker ${id} ${JSON.stringify(planned)}`);
+        } catch (e) {
+          made.push({video: id, ok: false, erreur: (e as Error).message});
+          log(`✗ ${id} : ${(e as Error).message}`);
+        }
+      }
+      out({fichiers: report, videos: made});
+      return true;
+    }
     case 'video:redo': {
       // Redo finished videos with the account's current voice and look (and the latest script fixes). A video already
       // handed to Zernio and not out yet is replaced at the same time: the old post is cancelled, the new one created.
@@ -259,7 +355,11 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
           const steps = await produce(id);
           if (!(steps.controle as any).ok) throw new Error(`contrôle qualité : ${(steps.controle as any).erreurs.map((e: any) => e.message).join(' ; ')}`);
           let planned: unknown = null;
-          if (sched) {
+          if (sched && flags['no-replace']) {
+            // Preview only: the new version stays here, the scheduled one is left untouched.
+            db.run("UPDATE slideshows SET status = 'scheduled', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
+            planned = {creneau: sched.scheduled_for, note: 'nouvelle version prête, publication programmée inchangée (--no-replace)'};
+          } else if (sched) {
             const pid = String(sched.provider_post_id ?? '');
             if (sched.status === 'queued_remote' && sched.provider === 'zernio' && pid && !pid.startsWith('metricool:')) {
               const del = await fetch(`https://zernio.com/api/v1/posts/${pid}`, {method: 'DELETE', headers: {Authorization: `Bearer ${process.env.ZERNIO_API_KEY ?? 'proxy'}`}, signal: AbortSignal.timeout(30_000)});

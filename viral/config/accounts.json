@@ -77,8 +77,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "hugo",
-          "gender": "male",
+          "id": "ttsmaker",
+          "gender": "female",
           "speed": 1,
           "intonation": "expressive",
           "language": "fr-FR"
@@ -159,8 +159,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "hugo",
-          "gender": "male",
+          "id": "ttsmaker",
+          "gender": "female",
           "speed": 1,
           "intonation": "neutre",
           "language": "fr-FR"
@@ -238,8 +238,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "hugo",
-          "gender": "male",
+          "id": "ttsmaker",
+          "gender": "female",
           "speed": 1.05,
           "intonation": "neutre",
           "language": "fr-FR"
@@ -316,8 +316,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "hugo",
-          "gender": "male",
+          "id": "ttsmaker",
+          "gender": "female",
           "speed": 1,
           "intonation": "neutre",
           "language": "fr-FR"
