@@ -77,7 +77,7 @@
         ],
         "formats": [],
         "voice": {
-          "id": "ttsmaker",
+          "id": "estelle",
           "gender": "female",
           "speed": 1,
           "intonation": "expressive",
@@ -159,7 +159,7 @@
         ],
         "formats": [],
         "voice": {
-          "id": "ttsmaker",
+          "id": "estelle",
           "gender": "female",
           "speed": 1,
           "intonation": "neutre",
@@ -238,7 +238,7 @@
         ],
         "formats": [],
         "voice": {
-          "id": "ttsmaker",
+          "id": "estelle",
           "gender": "female",
           "speed": 1.05,
           "intonation": "neutre",
@@ -316,7 +316,7 @@
         ],
         "formats": [],
         "voice": {
-          "id": "ttsmaker",
+          "id": "estelle",
           "gender": "female",
           "speed": 1,
           "intonation": "neutre",

@@ -43,6 +43,19 @@ if [ "${SKIP_CHATTERBOX:-}" != "1" ] && ! "$CB/bin/python" -I -c "import chatter
       "torch==2.6.0" "torchaudio==2.6.0" "chatterbox-tts==0.1.7" "setuptools<81" "faster-whisper==1.2.1"
   fi
 fi
+# Voix « Estelle » (Pocket TTS de Kyutai, programme MIT, modèle CC BY 4.0) : environnement séparé, PyTorch processeur.
+# Le modèle français se télécharge au premier usage (Hugging Face, sans compte), puis reste en cache.
+PK=.venv-pocket
+if ! "$PK/bin/python" -I -c "import pocket_tts, faster_whisper, scipy" >/dev/null 2>&1; then
+  echo "Voix Estelle : installation de l'environnement (Pocket TTS)…"
+  if command -v uv >/dev/null 2>&1; then
+    uv venv --quiet --allow-existing --python python3 "$PK"
+    uv pip install --quiet --python "$PK/bin/python" --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match "pocket-tts==4.0.1" "faster-whisper==1.2.1"
+  else
+    python3 -m venv "$PK"
+    "$PK/bin/pip" install --quiet --extra-index-url https://download.pytorch.org/whl/cpu "pocket-tts==4.0.1" "faster-whisper==1.2.1"
+  fi
+fi
 echo "Voix : vérification des modèles…"
 HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_TELEMETRY=1 "$VENV/bin/python" -I scripts/fetch_voice_models.py "$PWD/models" ${SKIP_CHATTERBOX:+--sans-claire}
 echo "Voix gratuites prêtes (Claire et Siwis)."

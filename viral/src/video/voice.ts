@@ -18,6 +18,7 @@ import type {VoiceTrack, WordTiming} from './types.js';
 /** Spoken form of the brand (chosen by listening tests: the transcriber hears it as written). */
 export const BRAND_SPOKEN = 'Système point io';
 const PY_VOICE = path.join(ROOT, '.venv-voice', 'bin', 'python');
+const PY_POCKET = path.join(ROOT, '.venv-pocket', 'bin', 'python');
 const PY_CB = path.join(ROOT, '.venv-chatterbox', 'bin', 'python');
 const MODELS = path.join(ROOT, 'models');
 const FILES = {
@@ -65,7 +66,10 @@ export async function voiceStatus(def: VoiceDef, fresh = false): Promise<{ok: bo
   if (!fresh && statusCache.has(def.id)) return statusCache.get(def.id)!;
   let st: {ok: boolean; reason?: string; detail?: any};
   const missing = (files: string[]) => files.filter((f) => !fs.existsSync(f)).map((f) => path.relative(ROOT, f));
-  if (def.engine === 'manual') {
+  if (def.engine === 'pocket') {
+    const m = missing([PY_POCKET, path.join(FILES.whisper, 'model.bin')]);
+    st = m.length ? {ok: false, reason: `non installée (bash scripts/setup-voice.sh) : ${m.join(', ')}`} : {ok: true};
+  } else if (def.engine === 'manual') {
     // Files made by hand (TTSMaker): nothing to install, the transcriber checks and times them.
     const m = missing([PY_VOICE, path.join(FILES.whisper, 'model.bin')]);
     st = m.length ? {ok: false, reason: `réécoute non installée : ${m.join(', ')}`} : {ok: true, detail: 'fichiers fournis par l’utilisateur'};
@@ -209,6 +213,11 @@ const EXAGGERATION = {neutre: 0.5, expressive: 0.62, calme: 0.42};
 
 async function takeLocal(def: VoiceDef, req: SynthesisRequest, file: string): Promise<RawTake> {
   const chars = req.parts.join(' ').length;
+  if (def.engine === 'pocket') {
+    // Pocket TTS (Kyutai): each scene said, heard again and redone (3 takes at most) when a word is wrong.
+    const r = await runPython(PY_POCKET, 'voice_pocket.py', 'tts', {parts: req.parts.map(ttsText), out: file, voice: def.voice ?? 'estelle', model: def.model ?? 'french', whisperModel: FILES.whisper, language: req.language.slice(0, 2).toLowerCase(), seed: req.seed, sceneBreakMs: SCENE_GAP_MS, threads: 4}, req.outDir, 30 * 60_000);
+    return {file, seconds: r.seconds, partSeconds: r.partSeconds, gapSeconds: r.gapSeconds, chars, costEur: 0, meta: {worstError: r.worstError, elapsedSec: r.elapsedSec, takes: r.report?.map((x: any) => x.takes)}};
+  }
   if (def.engine === 'chatterbox') {
     const r = await runPython(
       PY_CB,
@@ -455,7 +464,7 @@ export async function synthesize(db: Db, req: SynthesisRequest): Promise<VoiceTr
     const t0 = Date.now();
     let take: RawTake;
     try {
-      take = def.engine === 'chatterbox' || def.engine === 'kokoro' ? await takeLocal(def, req, file) : await takeRemote(def, req, file);
+      take = def.engine === 'chatterbox' || def.engine === 'kokoro' || def.engine === 'pocket' ? await takeLocal(def, req, file) : await takeRemote(def, req, file);
     } catch (e: any) {
       logCall(db, {provider: def.id, kind: 'tts', ref: req.ref, ok: false, ms: Date.now() - t0, error: e.message});
       warnings.push(`${def.label} : ${e.message}`);

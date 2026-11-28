@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 say() { echo "$*"; }
 ok=1
 npm ci --no-audit --no-fund --silent > "$OUT/npm.log" 2>&1 || { say "Échec : installation des dépendances (npm ci)."; echo "RESULTAT=ECHEC"; exit 1; }
-bash scripts/setup-voice.sh > "$OUT/voix.log" 2>&1 || say "Voix : installation incomplète (la voix Siwis prend le relais)."
+SKIP_CHATTERBOX=1 bash scripts/setup-voice.sh > "$OUT/voix.log" 2>&1 || say "Voix : installation incomplète (la voix Siwis prend le relais)."
 mkdir -p var && cp state/seed.db var/viral.db
 npm run -s viral -- facts:verify > "$OUT/faits.json" 2>&1 || say "Faits : relecture de systeme.io impossible aujourd'hui (les faits déjà vérifiés restent valables 7 jours)."
 npm run -s viral -- publish:sync-remote > "$OUT/sync.json" 2>&1 || { say "Échec : Zernio injoignable."; ok=0; }
