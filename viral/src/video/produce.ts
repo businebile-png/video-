@@ -47,6 +47,9 @@ export interface ProjectOptions {
   seed?: string;
 }
 
+/** Plain white theme (« couleurs de base ») shared by every template. */
+export const WHITE_PALETTE = {bg: '#0B0B0C', fg: '#FFFFFF', accent: '#FFFFFF', accent2: '#FFFFFF', muted: '#B8B8BC', onAccent: '#111111', accentText: '#FFFFFF', g1: '#1C1C1E', g2: '#2A2A2D'};
+
 export function loadSpec(db: Db, id: string): {row: any; spec: VideoSpec; account: Account} {
   const row = db.get('SELECT * FROM slideshows WHERE id = ?', id);
   if (!row) throw new Error(`Vidéo inconnue : ${id}`);
@@ -303,7 +306,8 @@ export async function stepRender(db: Db, cfg: AppConfig, id: string, opts: {fps?
     else sc.media = {kind: 'motion'};
   });
   const tpl = templateById(spec.template ?? def.template);
-  const palette = resolvePalette(tpl, account.brand);
+  // « blanc » theme: plain white text, cards and captions on the darkened footage; no brand or template colour.
+  const palette = videoSettings(account).theme === 'blanc' ? WHITE_PALETTE : resolvePalette(tpl, account.brand);
   let character: {svg: string; name: string; mode: 'narrator' | 'story'} | undefined;
   if (def.character) {
     const story = spec.script.scenes.map((s) => `${s.text.title ?? ''} ${s.narration}`).join(' ');

@@ -98,6 +98,8 @@ export const VideoAccountSchema = z
         emphasis: z.boolean().default(true),
       })
       .prefault({}),
+    /** Colours of the videos: « marque » (the account's palette and template) or « blanc » (plain white on dark, no colour). */
+    theme: z.enum(['marque', 'blanc']).default('marque'),
     /** Declare synthetic voice / AI visuals on the platform (TikTok, YouTube, Instagram labels). */
     aiLabel: z.boolean().default(true),
   })

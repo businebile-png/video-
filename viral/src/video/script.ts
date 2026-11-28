@@ -31,6 +31,7 @@ export function speakable(text: string): string {
     .replace(/(\d)\s?%/g, '$1 pour cent')
     .replace(/\/\s?mois\b/g, ' par mois')
     .replace(/\s&\s/g, ' et ')
+    .replace(/(^|[.!?]\s+)À faire\s*:/g, '$1La solution :')
     .replace(/\s+([.,!?;:])/g, (m, p) => (p === '?' || p === '!' || p === ':' || p === ';' ? ` ${p}` : p))
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -148,12 +149,18 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
   const items = body.filter((s) => s.kind === 'item' || s.kind === 'compare');
   const countdown = def.id === 'top5' || def.id === 'top10';
   const n = items.length;
+  const kind = d.structure === 'etapes' ? 'étapes' : d.structure === 'erreurs' ? 'erreurs à éviter' : 'points';
+  let introScene: VideoScene | null = null;
+  let introBase = '';
   if (opts.duration >= 30 && d.structure !== 'histoire') {
     // The carousel subtitle often talks about slides: a video says how many points instead.
     const carousel = /slide|défil|swipe|glisse|carrousel|feuillette/i;
-    const kind = d.structure === 'etapes' ? 'étapes' : d.structure === 'erreurs' ? 'erreurs à éviter' : 'points';
     const intro = hook.rest || (cover?.body && !carousel.test(cover.body) ? endSentence(cover.body) : n >= 2 ? `En ${NUM_WORDS[n] ?? n} ${kind}.` : '');
-    if (intro) push('intro', 'statement', intro, {title: intro}, [], []);
+    if (intro) {
+      push('intro', 'statement', intro, {title: intro}, [], []);
+      introScene = scenes[scenes.length - 1];
+      introBase = intro;
+    }
   }
   body.forEach((s, k) => {
     const last = s === items[items.length - 1];
@@ -218,13 +225,31 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
     }
     if (words() < budget * 0.6) notes.push(`Contenu vérifié plus court que ${opts.duration} s : la vidéo sera plus courte (rien n’est inventé pour l’allonger).`);
   }
+  // Points kept are numbered 1, 2, 3… (a countdown keeps its own order), and every count said matches them.
+  const kept = scenes.filter((s) => s.role === 'point' || s.role === 'compare');
+  const k = kept.length;
+  if (!countdown) kept.forEach((s, i) => s.text.number !== undefined && (s.text.number = i + 1));
+  let hookText = d.hook;
+  if (k && k < n) {
+    hookText = recount(d.hook, n, k);
+    const h = scenes.find((s) => s.role === 'hook');
+    if (h && hookText !== d.hook) {
+      h.text.title = hookText;
+      if (h.narration) h.narration = speakable(recount(h.narration, n, k));
+    }
+  }
+  if (introScene && k) {
+    const fixed = introFor(introBase, n, k, kind);
+    introScene.text.title = fixed;
+    if (voice) introScene.narration = speakable(fixed);
+  }
   const factIds = [...new Set(scenes.flatMap((s) => s.factIds))];
   return {
     format: opts.format,
     duration: opts.duration,
     language: d.language,
     title: d.title,
-    hook: d.hook,
+    hook: hookText,
     hookType: d.hookType,
     topic: d.topic,
     topicLabel: d.topicLabel,
@@ -239,6 +264,24 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
     words: {target: budget, actual: words()},
     notes,
   };
+}
+
+/** Replaces a stated count (digits or words) when fewer points are kept, so nothing announced is missing. */
+export function recount(text: string, from: number, to: number): string {
+  if (from === to) return text;
+  const word = NUM_WORDS[from];
+  let out = text.replace(new RegExp(`(^|[^\\d])${from}(?=\\s)`, 'g'), `$1${to}`);
+  if (word) out = out.replace(new RegExp(`\\b${word}\\b`, 'gi'), (m) => (m[0] === m[0].toUpperCase() ? cap(NUM_WORDS[to] ?? String(to)) : NUM_WORDS[to] ?? String(to)));
+  return out;
+}
+
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** Intro of a video: a carousel subtitle left as a fragment (« Avec la correction pour chacune ») gets its count. */
+export function introFor(base: string, from: number, to: number, kind: string): string {
+  const t = base.trim();
+  if (/^(avec|et|mais|pour|sans|dont|en plus)\b/i.test(t)) return `${cap(NUM_WORDS[to] ?? String(to))} ${kind}, ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+  return recount(t, from, to);
 }
 
 function emphasisOf(text: string): string[] {

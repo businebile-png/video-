@@ -77,8 +77,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "auto",
-          "gender": "female",
+          "id": "hugo",
+          "gender": "male",
           "speed": 1,
           "intonation": "expressive",
           "language": "fr-FR"
@@ -86,7 +86,12 @@
         "visuals": "auto",
         "music": "original",
         "maxPerDay": 2,
-        "aiLabel": true
+        "aiLabel": true,
+        "theme": "blanc",
+        "captions": {
+          "color": "#FFFFFF",
+          "highlight": "#FFFFFF"
+        }
       }
     },
     {
@@ -154,8 +159,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "auto",
-          "gender": "female",
+          "id": "hugo",
+          "gender": "male",
           "speed": 1,
           "intonation": "neutre",
           "language": "fr-FR"
@@ -163,7 +168,12 @@
         "visuals": "auto",
         "music": "original",
         "maxPerDay": 1,
-        "aiLabel": true
+        "aiLabel": true,
+        "theme": "blanc",
+        "captions": {
+          "color": "#FFFFFF",
+          "highlight": "#FFFFFF"
+        }
       }
     },
     {
@@ -228,8 +238,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "auto",
-          "gender": "female",
+          "id": "hugo",
+          "gender": "male",
           "speed": 1.05,
           "intonation": "neutre",
           "language": "fr-FR"
@@ -237,7 +247,12 @@
         "visuals": "auto",
         "music": "original",
         "maxPerDay": 1,
-        "aiLabel": true
+        "aiLabel": true,
+        "theme": "blanc",
+        "captions": {
+          "color": "#FFFFFF",
+          "highlight": "#FFFFFF"
+        }
       }
     },
     {
@@ -301,8 +316,8 @@
         ],
         "formats": [],
         "voice": {
-          "id": "auto",
-          "gender": "female",
+          "id": "hugo",
+          "gender": "male",
           "speed": 1,
           "intonation": "neutre",
           "language": "fr-FR"
@@ -310,7 +325,12 @@
         "visuals": "auto",
         "music": "original",
         "maxPerDay": 1,
-        "aiLabel": true
+        "aiLabel": true,
+        "theme": "blanc",
+        "captions": {
+          "color": "#FFFFFF",
+          "highlight": "#FFFFFF"
+        }
       }
     }
   ]

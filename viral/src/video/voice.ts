@@ -15,6 +15,8 @@ import type {VoiceTrack, WordTiming} from './types.js';
  * faster-whisper: word timings for the captions and a check that the voice said the script.
  */
 
+/** Spoken form of the brand (chosen by listening tests: the transcriber hears it as written). */
+export const BRAND_SPOKEN = 'Système point io';
 const PY_VOICE = path.join(ROOT, '.venv-voice', 'bin', 'python');
 const PY_CB = path.join(ROOT, '.venv-chatterbox', 'bin', 'python');
 const MODELS = path.join(ROOT, 'models');
@@ -159,7 +161,7 @@ async function takeLocal(def: VoiceDef, req: SynthesisRequest, file: string): Pr
       'voice_chatterbox.py',
       'tts',
       {
-        parts: req.parts,
+        parts: req.parts.map(ttsText),
         out: file,
         modelDir: FILES.chatterbox,
         whisperModel: FILES.whisper,
@@ -167,8 +169,13 @@ async function takeLocal(def: VoiceDef, req: SynthesisRequest, file: string): Pr
         language: req.language.slice(0, 2).toLowerCase(),
         seed: req.seed,
         exaggeration: EXAGGERATION[req.intonation],
-        targetWpm: Math.round(160 * req.speed),
-        maxSpeedup: 1.3,
+        // Clearer diction: a calmer pace and a light speed-up only (a strong time-stretch blurs consonants:
+        // « vidéo » was heard « l'idéo »), more takes per sentence and a less random sampling.
+        targetWpm: Math.round(150 * req.speed),
+        maxSpeedup: 1.12,
+        maxTakes: 6,
+        accept: 0.1,
+        temperature: 0.6,
         sceneBreakMs: SCENE_GAP_MS,
         threads: 4,
       },
@@ -182,8 +189,8 @@ async function takeLocal(def: VoiceDef, req: SynthesisRequest, file: string): Pr
   const gapsMs: number[] = [];
   const owner: number[] = [];
   req.parts.forEach((part, i) => {
-    const ss = splitSentences(part);
-    (ss.length ? ss : [part]).forEach((x, k, arr) => {
+    const ss = splitSentences(ttsText(part));
+    (ss.length ? ss : [ttsText(part)]).forEach((x, k, arr) => {
       sentences.push(x);
       owner.push(i);
       gapsMs.push(k < arr.length - 1 ? (x.endsWith('…') ? 420 : 190) : SCENE_GAP_MS);
@@ -217,7 +224,8 @@ async function takeLocal(def: VoiceDef, req: SynthesisRequest, file: string): Pr
 async function takeRemote(def: VoiceDef, req: SynthesisRequest, file: string): Promise<RawTake> {
   const pcs: Pcm[] = [];
   let chars = 0;
-  for (const text of req.parts) {
+  for (const written of req.parts) {
+    const text = ttsText(written);
     chars += text.length;
     let wav: Buffer;
     if (def.engine === 'elevenlabs') {
@@ -295,8 +303,22 @@ export function frenchNumber(n: number): string {
   return `${head} ${r ? below1000(r) : ''}`.trim();
 }
 const BRAND = new Set(['systeme', 'system', 'systemio', 'io', 'i', 'o']);
+/**
+ * How a few written forms must be SAID (the captions keep the written form): the voices read « Systeme.io » as a
+ * sentence break followed by « you ». Applied to the text sent to the voice engine only.
+ */
+export const SPOKEN_LEXICON: Array<[RegExp, string]> = [
+  [/\bSysteme\.io\b/gi, BRAND_SPOKEN],
+  // Three short words are blurred (« Lien en bio » heard « L'IA en bio »): a full sentence is said instead.
+  [/(^|[.!?]\s+)Lien en bio\b/g, '$1Le lien est dans ma bio'],
+];
+export function ttsText(text: string): string {
+  return SPOKEN_LEXICON.reduce((t, [re, said]) => t.replace(re, said), text);
+}
 export function spokenTokens(text: string): string[] {
   let t = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // The brand said « système point io » is the brand, not an extra word.
+  t = t.replace(/\bsysteme\s+point\s+(?:i\s*o|io)\b/g, 'systeme io');
   t = t.replace(/(?<=\d)[\s  .,](?=\d{3}\b)/g, '');
   t = t.replace(/\d{1,6}/g, (m) => ` ${frenchNumber(Number(m))} `);
   return t
@@ -399,7 +421,7 @@ export async function synthesize(db: Db, req: SynthesisRequest): Promise<VoiceTr
     });
     const heard: WordTiming[] = stt.words ?? [];
     const words = alignWords(req.parts, bounds, heard);
-    const said = spokenTokens(req.parts.join(' '));
+    const said = spokenTokens(req.parts.map(ttsText).join(' '));
     const mismatch = said.length ? Math.round((editDistance(said, spokenTokens(stt.text ?? '')) / said.length) * 1000) / 1000 : 0;
     const seconds = readWav(file).data.length / 24000 > 0 ? take.seconds : take.seconds;
     const assetId = recordAsset(db, {

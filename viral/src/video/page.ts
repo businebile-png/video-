@@ -94,7 +94,7 @@ html,body{width:var(--W);height:var(--H);overflow:hidden;background:#000}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:4}
 .vignette{background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.55) 100%)}
 .grain{inset:-50%;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");mix-blend-mode:overlay}
-.leak{inset:-30%;background:radial-gradient(40% 30% at 30% 30%,rgba(255,170,90,.35),transparent 70%),radial-gradient(35% 25% at 75% 70%,rgba(255,90,140,.22),transparent 70%);mix-blend-mode:screen;filter:blur(calc(var(--u)*20))}
+.leak{inset:-30%;background:radial-gradient(40% 30% at 30% 30%,color-mix(in srgb,var(--accent) 35%,transparent),transparent 70%),radial-gradient(35% 25% at 75% 70%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 70%);mix-blend-mode:screen;filter:blur(calc(var(--u)*20))}
 .bar{position:absolute;left:0;right:0;height:calc(var(--u)*150);background:#000}
 .sheen{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.10) 50%,transparent 58%);mix-blend-mode:screen;pointer-events:none}
 `;

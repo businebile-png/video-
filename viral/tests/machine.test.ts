@@ -152,3 +152,18 @@ describe('variantes A/B', () => {
     expect(classifyVideos(db)).toEqual([]);
   });
 });
+
+import {introFor, recount, speakable as speak} from '../src/video/script.js';
+
+describe('script : ce qui est dit correspond à ce qui est montré', () => {
+  it('donne le vrai nombre de points gardés et complète une intro tronquée', () => {
+    expect(introFor('Avec la correction pour chacune.', 4, 2, 'erreurs à éviter')).toBe('Deux erreurs à éviter, avec la correction pour chacune.');
+    expect(introFor('Voici les 4 erreurs à éviter.', 4, 3, 'erreurs à éviter')).toBe('Voici les 3 erreurs à éviter.');
+    expect(recount('Quatre erreurs qui bloquent ta formation', 4, 2)).toBe('Deux erreurs qui bloquent ta formation');
+    expect(recount('Ce qui bloque ta formation', 4, 2)).toBe('Ce qui bloque ta formation');
+  });
+  it('dit « La solution : » au lieu de « À faire : » (entendu « affaire »)', () => {
+    expect(speak('Erreur : Créer avant de vendre. À faire : Teste l’intérêt.')).toBe('Erreur : Créer avant de vendre. La solution : Teste l’intérêt.');
+    expect(speak('Il reste beaucoup à faire.')).toBe('Il reste beaucoup à faire.');
+  });
+});

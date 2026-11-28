@@ -110,7 +110,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       return true;
     case 'video:convert': {
       // Approved carousels become videos for one account (format chosen from the structure), then go to the calendar.
-      const {getAccount} = await import('../core/accounts.js');
+      const {getAccount, videoSettings} = await import('../core/accounts.js');
       const {schedule} = await import('../publish/scheduler.js');
       const {runDue} = await import('../publish/runner.js');
       const target = getAccount(db, String(flags.account ?? 'tiktok-12eure21'));
@@ -134,7 +134,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
             const duration = (format === 'documentaire' || format === 'storytelling' ? 45 : 30) as DurationTarget;
             const draft: SlideshowDraft = {accountId: target.id, platform: target.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
             db.run('UPDATE slideshows SET account_id = ?, platform = ? WHERE id = ?', target.id, target.platform, id);
-            createProject(db, cfg, draft, {format, duration, voice: (flags.voice as string) ?? 'claire', visuals: format === 'faits' ? 'motion' : 'stock'}, id);
+            createProject(db, cfg, draft, {format, duration, voice: (flags.voice as string) ?? videoSettings(target).voice.id, visuals: format === 'faits' ? 'motion' : 'stock'}, id);
             const steps = await produce(id);
             if (!(steps.controle as any).ok) throw new Error(`contrôle qualité : ${(steps.controle as any).erreurs.map((e: any) => e.message).join(' ; ')}`);
           } else if (!['approved', 'scheduled', 'published'].includes(row.status)) {
@@ -230,6 +230,61 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       const r = await stepRender(db, cfg, a.id, {});
       const q = runVideoQc(db, cfg, a.id);
       out({copie: a.id, revoix: a.revoice, ...steps, fichier: r.file, controle: {ok: q.ok, score: q.score, erreurs: q.errors}});
+      return true;
+    }
+    case 'video:redo': {
+      // Redo finished videos with the account's current voice and look (and the latest script fixes). A video already
+      // handed to Zernio and not out yet is replaced at the same time: the old post is cancelled, the new one created.
+      const {runDue} = await import('../publish/runner.js');
+      const {getAccount, videoSettings} = await import('../core/accounts.js');
+      const {isStopped} = await import('../core/control.js');
+      const results: unknown[] = [];
+      for (const id of pos) {
+        if (isStopped(db)) break;
+        // While the old version is still scheduled remotely, a failed redo leaves it in place (and says so).
+        let oldStillOut = false;
+        try {
+          const row = db.get('SELECT * FROM slideshows WHERE id = ?', id);
+          if (!row || row.kind !== 'video') throw new Error('vidéo inconnue');
+          const slides = parseJson<Slide[]>(row.slides_json, []);
+          if (!slides.length) throw new Error('pas de contenu source (slides) pour réécrire le script');
+          const old = parseJson<any>(row.video_json, {});
+          const account = getAccount(db, row.account_id);
+          const sched = db.get("SELECT * FROM schedule WHERE slideshow_id = ? AND status IN ('planned', 'queued_remote', 'deferred') ORDER BY scheduled_for LIMIT 1", id);
+          if (sched && Date.parse(sched.scheduled_for) < Date.now() + 45 * 60_000) throw new Error('publication dans moins de 45 minutes : laissée telle quelle');
+          oldStillOut = !!sched && sched.status === 'queued_remote';
+          const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
+          db.run("UPDATE slideshows SET status = 'draft', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
+          createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: (flags.voice as string) ?? videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:redo`}, id);
+          const steps = await produce(id);
+          if (!(steps.controle as any).ok) throw new Error(`contrôle qualité : ${(steps.controle as any).erreurs.map((e: any) => e.message).join(' ; ')}`);
+          let planned: unknown = null;
+          if (sched) {
+            const pid = String(sched.provider_post_id ?? '');
+            if (sched.status === 'queued_remote' && sched.provider === 'zernio' && pid && !pid.startsWith('metricool:')) {
+              const del = await fetch(`https://zernio.com/api/v1/posts/${pid}`, {method: 'DELETE', headers: {Authorization: `Bearer ${process.env.ZERNIO_API_KEY ?? 'proxy'}`}, signal: AbortSignal.timeout(30_000)});
+              if (!del.ok) throw new Error(`Zernio refuse de retirer l’ancienne version (HTTP ${del.status}) : vidéo refaite mais pas remplacée`);
+              oldStillOut = false;
+            } else if (pid.startsWith('metricool:')) {
+              planned = {creneau: sched.scheduled_for, note: `ancienne version chez Metricool (${pid}) : à remplacer avec le connecteur`};
+            }
+            if (!planned) {
+              db.run("UPDATE schedule SET status = 'planned', provider_post_id = NULL, permalink = NULL, attempts = 0, last_error = NULL, updated_at = ? WHERE id = ?", new Date().toISOString(), sched.id);
+              db.run("UPDATE slideshows SET status = 'scheduled', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
+              if (sched.provider === 'zernio') await runDue(db, cfg, {only: sched.id, leadMinutes: 400 * 60});
+              const r2 = db.get('SELECT status, provider_post_id, last_error, scheduled_for FROM schedule WHERE id = ?', sched.id);
+              planned = {creneau: r2?.scheduled_for, statut: r2?.status, zernio: r2?.provider_post_id ?? null, erreur: r2?.last_error ?? null};
+            }
+          }
+          results.push({video: id, ok: true, controle: (steps.controle as any).score, programmation: planned});
+          log(`✓ refaite ${id} ${JSON.stringify(planned)}`);
+        } catch (e) {
+          if (oldStillOut) db.run("UPDATE slideshows SET status = 'scheduled', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
+          results.push({video: id, ok: false, erreur: (e as Error).message, ancienne_version: oldStillOut ? 'toujours programmée' : null});
+          log(`✗ ${id} : ${(e as Error).message}${oldStillOut ? ' (l’ancienne version reste programmée)' : ''}`);
+        }
+      }
+      out(results);
       return true;
     }
     case 'video:adapt-all': {
