@@ -516,5 +516,35 @@ export async function syncRemote(db: Db): Promise<{programmes_chez_zernio: numbe
       added++;
     }
   }
-  return {programmes_chez_zernio: posts.length, ajoutes_au_calendrier: added};
+  const partis = await refreshRemote(db).catch((e) => ({erreur: (e as Error).message}));
+  return {programmes_chez_zernio: posts.length, ajoutes_au_calendrier: added, deja_partis: partis} as any;
+}
+
+/**
+ * Posts handed to Zernio whose time has passed: their real outcome is read back (published, with the link on the
+ * network and the actual time, or failed, with Zernio's reason). Nothing is assumed: a post still pending stays as is.
+ */
+export async function refreshRemote(db: Db): Promise<{verifies: number; publies: number; echecs: number}> {
+  const {recordPublication} = await import('../publish/runner.js');
+  const rows = db.all("SELECT id, provider_post_id FROM schedule WHERE provider = 'zernio' AND status = 'queued_remote' AND provider_post_id IS NOT NULL AND provider_post_id NOT LIKE 'metricool:%' AND scheduled_for < ? ORDER BY scheduled_for LIMIT 50", new Date().toISOString());
+  let publies = 0;
+  let echecs = 0;
+  for (const r of rows) {
+    const res = await fetch(`https://zernio.com/api/v1/posts/${r.provider_post_id}`, {headers: {Authorization: `Bearer ${process.env.ZERNIO_API_KEY ?? 'proxy'}`}, signal: AbortSignal.timeout(30_000)});
+    if (!res.ok) continue;
+    const body: any = await res.json();
+    const p = body.post ?? body;
+    const pl = (p.platforms ?? [])[0] ?? {};
+    const status = pl.status ?? p.status;
+    if (status === 'published') {
+      recordPublication(db, r.id, {status: 'published', providerPostId: r.provider_post_id, permalink: pl.platformPostUrl ?? undefined});
+      const at = pl.publishedAt ?? p.publishedAt;
+      if (at) db.run('UPDATE schedule SET published_at = ? WHERE id = ?', new Date(at).toISOString(), r.id);
+      publies++;
+    } else if (status === 'failed') {
+      recordPublication(db, r.id, {status: 'failed', error: `Zernio : ${pl.errorMessage ?? p.errorMessage ?? 'publication refusée par le réseau'}`});
+      echecs++;
+    }
+  }
+  return {verifies: rows.length, publies, echecs};
 }
