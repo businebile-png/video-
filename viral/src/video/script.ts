@@ -170,7 +170,8 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
         emphasisOf(s.right ?? ''),
       );
     } else if (s.kind === 'item') {
-      const lead = countdown ? `Numéro ${NUM_WORDS[num ?? 0] ?? num}. ` : last && n >= 3 ? 'Et le plus important. ' : '';
+      // « Numéro un » would read as an unprovable « n°1 » claim (blocked by the script checker): the last one is « Et pour finir ».
+      const lead = countdown ? (num === 1 ? 'Et pour finir. ' : `Numéro ${NUM_WORDS[num ?? 0] ?? num}. `) : last && n >= 3 ? 'Et le plus important. ' : '';
       const twist = s.label && /erreur/i.test(s.label) ? 'Mais attention. ' : '';
       push('point', 'number', `${lead}${twist}${endSentence(s.title ?? '')} ${endSentence(s.body ?? '')}`, {number: num, label: s.label, title: s.title, body: s.body, note: s.note}, s.factIds ?? [], emphasisOf(s.title ?? ''));
     } else if (s.kind === 'quote') {
