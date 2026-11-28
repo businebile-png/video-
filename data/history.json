@@ -1401,6 +1401,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-11-28T14:35:32.092Z"
+    },
+    {
+      "runId": "2026-11-28-c",
+      "date": "2026-11-28",
+      "category": "formations-en-ligne",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "clarte",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-11-28T21:56:33.367Z"
     }
   ]
 }
