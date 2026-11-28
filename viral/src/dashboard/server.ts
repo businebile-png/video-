@@ -18,6 +18,7 @@ import {importAnalyticsFile, refreshIntelligence} from '../analytics/sync.js';
 import {AiRouter} from '../ai/router.js';
 import * as data from './data.js';
 import * as vdata from './video-data.js';
+import * as bdata from './brain-data.js';
 
 /**
  * Local dashboard: a JSON API over the database plus the single-page interface in ./public.
@@ -108,7 +109,23 @@ export function createHandler(db: Db, cfg: AppConfig) {
       if (req.method === 'GET') {
         switch (seg[0]) {
           case 'overview':
-            return send(res, 200, data.overview(db, cfg));
+            return send(res, 200, {...data.overview(db, cfg), machine: bdata.overviewExtra(db)});
+          case 'brain':
+            return send(res, 200, bdata.brainPage(db));
+          case 'affiliate':
+            return send(res, 200, bdata.affiliatePage(db));
+          case 'campaigns':
+            return send(res, 200, bdata.campaignsPage(db));
+          case 'experiments':
+            return send(res, 200, bdata.experimentsPage(db));
+          case 'winners':
+            return send(res, 200, bdata.winnersPage(db));
+          case 'trends':
+            return send(res, 200, bdata.trendsPage(db));
+          case 'models':
+            return send(res, 200, await bdata.modelsPage(db, cfg));
+          case 'library':
+            return send(res, 200, bdata.libraryPage(db));
           case 'accounts':
             return send(res, 200, data.accountsPage(db));
           case 'competitors':
@@ -142,6 +159,43 @@ export function createHandler(db: Db, cfg: AppConfig) {
       }
       const b = await body(req);
       switch (seg[0]) {
+        case 'control': {
+          const {stopAll, resumeAll} = await import('../brain/brain.js');
+          if (seg[1] === 'stop') return send(res, 200, await stopAll(db, b.reason ?? 'STOP depuis le tableau de bord'));
+          if (seg[1] === 'resume') return send(res, 200, resumeAll(db, cfg));
+          return send(res, 404, {error: 'stop ou resume'});
+        }
+        case 'autopilot': {
+          const {setAutopilot} = await import('../core/control.js');
+          return send(res, 200, setAutopilot(db, b));
+        }
+        case 'brain': {
+          const {brainTick} = await import('../brain/brain.js');
+          return send(res, 202, startJob('cerveau', (progress) => brainTick(db, cfg, {log: progress, noProduction: !!b.noProduction})));
+        }
+        case 'affiliate': {
+          const aff = await import('../affiliate/affiliate.js');
+          if (seg[1] === 'record') return send(res, 200, aff.recordEvent(db, {...b, quantity: b.quantity !== undefined ? Number(b.quantity) : undefined, amount: b.amount !== undefined && b.amount !== '' ? Number(String(b.amount).replace(',', '.')) : null, source: b.source ?? 'systeme-dashboard'}));
+          if (seg[1] === 'import') {
+            ensureDir(PATHS.imports);
+            const f = path.join(PATHS.imports, `affiliation-${Date.now()}.csv`);
+            fs.writeFileSync(f, String(b.content ?? ''));
+            const r = aff.importAffiliateCsv(db, f);
+            fs.renameSync(f, `${f}.importe`);
+            return send(res, 200, r);
+          }
+          return send(res, 404, {error: 'record ou import'});
+        }
+        case 'campaigns': {
+          const c = await import('../affiliate/campaigns.js');
+          if (seg[1] && seg[2] === 'assign') return send(res, 200, {videos: c.assignToCampaign(db, seg[1], b.videos ?? [], b.category)});
+          return send(res, 200, {id: c.createCampaign(db, b)});
+        }
+        case 'experiments': {
+          const ab = await import('../experiments/ab.js');
+          if (seg[1] && seg[2] === 'evaluate') return send(res, 200, ab.evaluateExperiment(db, seg[1]));
+          return send(res, 200, await ab.createExperiment(db, cfg, b.base, {dimensions: b.dimensions}));
+        }
         case 'generate': {
           const job = startJob('generate', async (progress) => {
             progress('génération');

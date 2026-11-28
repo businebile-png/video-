@@ -5,6 +5,14 @@
   if (RO) document.documentElement.classList.add('ro');
 
   const ICONS = {
+    autopilote: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.4l4 2.4-.9 1.5L11 13V7h2z"/>',
+    tendances: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2"/>',
+    bibliotheque: '<path d="M4 4h4v16H4zm6 0h4v16h-4zm6.5 1.2 3.8-1 4 15.4-3.8 1z"/>',
+    campagnes: '<path d="M3 10v4h3l5 4V6L6 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/>',
+    affiliation: '<path d="M10.6 13.4a1 1 0 0 0 1.4 0l4-4a3 3 0 0 0-4.2-4.2l-1.5 1.5 1.4 1.4 1.5-1.5a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 0 0 1.4zM7.8 20.8a3 3 0 0 1-2.1-5.1l4-4a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 0 1.4 1.4l1.5-1.5 1.4 1.4-1.5 1.5a3 3 0 0 1-2.1.9z"/>',
+    tests: '<path d="M7 2v2h1v6.4L3.3 18A2.6 2.6 0 0 0 5.5 22h13a2.6 2.6 0 0 0 2.2-4L16 10.4V4h1V2H7zm3 2h4v7l2.2 3.5H7.8L10 11V4z"/>',
+    gagnantes: '<path d="M7 3h10v3a5 5 0 0 1-4 4.9V14h3v2H8v-2h3v-3.1A5 5 0 0 1 7 6V3zM4 4h2v3H4zm14 0h2v3h-2zM6 18h12v3H6z"/>',
+    modeles: '<path d="M9 2h6v2h3a2 2 0 0 1 2 2v3h2v6h-2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3H2V9h2V6a2 2 0 0 1 2-2h3V2zm0 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>',
     dashboard: '<path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>',
     comptes: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5z"/>',
     concurrence: '<path d="M3 17l6-6 4 4 8-8v4h2V3h-8v2h4l-6 6-4-4-8 8z"/>',
@@ -20,19 +28,27 @@
     audio: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm7 9a7 7 0 0 1-6 6.9V21h-2v-2.1A7 7 0 0 1 5 12h2a5 5 0 0 0 10 0h2z"/>',
   };
   const PAGES = [
-    ['dashboard', 'Dashboard', 'Vue d’ensemble'],
-    ['comptes', 'Comptes', 'Un tableau de bord par compte'],
-    ['concurrence', 'Analyse concurrentielle', 'Ce qui marche dans la niche'],
-    ['base', 'Base de publications', 'Publications analysées et notées sur 100'],
-    ['videos', 'Vidéos', 'Production par lots, contrôle qualité et lecteur'],
+    ['dashboard', 'Vue d’ensemble', 'Comptes, vidéos, vues, clics, conversions et commissions réels'],
+    ['autopilote', 'Autopilote', 'Cerveau central, 12 agents, budgets et STOP global'],
+    ['comptes', 'Comptes connectés', 'Un tableau de bord par compte'],
+    ['concurrence', 'Veille concurrentielle', 'Ce qui marche dans la niche'],
+    ['tendances', 'Tendances virales', 'Sujets, accroches et hashtags qui montent'],
+    ['videos', 'Générateur vidéo', 'Production par lots, contrôle qualité et lecteur'],
+    ['bibliotheque', 'Bibliothèque vidéo', 'Toutes les vidéos finies, leur palier et leur identifiant de suivi'],
     ['audio', 'Audio Studio', 'Voix, musique, effets sonores et sous-titres, par compte'],
-    ['generateur', 'Générateur de slideshows', 'Idées et carrousels, par compte'],
-    ['templates', 'Bibliothèque de templates', '10 styles visuels'],
+    ['campagnes', 'Campagnes', 'Objectifs, types de contenus et résultats réels'],
+    ['affiliation', 'Suivi affilié', 'Liens Systeme.io, clics, inscriptions, ventes et commissions'],
+    ['tests', 'Tests A/B', 'Variantes d’un même concept, décision seulement avec assez de données'],
+    ['gagnantes', 'Vidéos gagnantes', 'Classement par palier et ce qui fait leur force'],
+    ['publications', 'Publication automatique', 'File d’attente, validations et historique'],
     ['calendrier', 'Calendrier', 'Programmation par compte'],
-    ['publications', 'Publications', 'File d’attente, validations et historique'],
     ['analytics', 'Analytics', 'Nos résultats et ce que la machine apprend'],
+    ['modeles', 'Modèles IA', 'Textes, voix et moteurs vidéo disponibles'],
+    ['integrations', 'Intégrations', 'Connexions MCP et API'],
     ['parametres', 'Paramètres', 'Comptes, IA, règles'],
-    ['integrations', 'Intégrations MCP', 'Connexions et API'],
+    ['base', 'Base de publications', 'Publications analysées et notées sur 100'],
+    ['generateur', 'Carrousels', 'Idées et carrousels, par compte'],
+    ['templates', 'Templates', '10 styles visuels'],
   ];
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -151,7 +167,20 @@
   views.dashboard = async () => {
     const d = await api('/api/overview');
     const k = d.kpis;
-    return `<div class="grid g4">
+    const m = d.machine;
+    const conf = m && m.sources.length ? Object.entries(m.affiliation.commissions || {}).map(([c, v]) => `${fmt(v.confirmees)} ${c}`).join(' · ') || '0' : '—';
+    const machine = m ? `${m.stop && m.stop.active ? `<div class="notice warn"><b>STOP GLOBAL actif</b> depuis ${dt(m.stop.at)}. <a href="#autopilote">Reprendre</a></div>` : ''}
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="card kpi"><span class="l">Vidéos générées</span><span class="v">${fmt(m.videos.generees)}</span><span class="s">${fmt(m.videos.publiees)} publiées · ${fmt(m.videos.en_attente)} en attente · autopilote ${m.autopilote ? 'actif' : 'arrêté'}</span></div>
+      <div class="card kpi"><span class="l">Clics affiliés</span><span class="v">${m.sources.length ? fmt(m.affiliation.clics) : '—'}</span><span class="s">${m.sources.length ? esc(m.sources.join(', ')) : 'aucun chiffre importé'}</span></div>
+      <div class="card kpi"><span class="l">Conversions attribuées</span><span class="v">${m.sources.length ? fmt(m.affiliation.ventes) : '—'}</span><span class="s">${m.sources.length ? `${fmt(m.affiliation.inscriptions)} inscription(s)` : 'aucun chiffre importé'}</span></div>
+      <div class="card kpi"><span class="l">Commissions confirmées</span><span class="v">${esc(conf)}</span><span class="s">tableau de bord affilié Systeme.io</span></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card"><h2>Meilleures vidéos <a href="#gagnantes" class="small">classement</a></h2>${m.meilleures_videos.length ? `<table><tr><th>Vidéo</th><th>Compte</th><th class="num">Vues</th><th class="num">Score</th></tr>${m.meilleures_videos.map((v) => `<tr><td><a href="#" data-vid="${esc(v.id)}">${esc((v.hook || v.id).slice(0, 60))}</a></td><td>${esc(v.account_id)}</td><td class="num">${fmt(v.views)}</td><td class="num">${fmt(v.perf_score)}</td></tr>`).join('')}</table>` : '<div class="empty">Pas encore de vidéo publiée avec statistiques</div>'}</div>
+      <div class="card"><h2>Meilleures campagnes <a href="#campagnes" class="small">toutes</a></h2>${m.meilleures_campagnes.length ? `<table><tr><th>Campagne</th><th class="num">Vues</th><th class="num">Ventes</th></tr>${m.meilleures_campagnes.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${fmt(c.vues)}</td><td class="num">${fmt(c.affiliation ? c.affiliation.ventes : null)}</td></tr>`).join('')}</table>` : '<div class="empty">Aucune campagne avec résultats</div>'}</div>
+    </div>` : '';
+    return `${machine}<div class="grid g4">
       ${[['Comptes connectés', k.accounts, `${k.accountsCarousel} publient des carrousels`], ['Contenus générés', k.generated, `${k.qcFailed} bloqués par le contrôle`], ['Publications', k.published, `${fmt(k.ownPosts)} posts suivis au total`], ['Programmées', k.scheduled, `${k.failed} en échec`]]
         .map(([l, v, s]) => `<div class="card kpi"><span class="l">${l}</span><span class="v">${fmt(v)}</span><span class="s">${esc(s)}</span></div>`).join('')}
       ${[['En attente', k.pending, 'validations + publications manuelles'], ['Performance moyenne', k.ownAvgScore === null ? '—' : `${k.ownAvgScore}/100`, `${fmt(k.ownViews)} vues · ${fmt(k.ownInteractions)} interactions`], ['Veille', k.marketPosts, `${k.competitors} comptes concurrents`], ['Coûts IA (30 j)', `${(k.aiCost30d || 0).toFixed(2)} $`, `${fmt(k.aiCalls30d)} appels`]]
@@ -385,6 +414,185 @@
       <div class="card" style="margin-top:16px"><h2>API (exécution autonome)</h2><table><tr><th>API</th><th>Usage</th><th>Clé</th><th>Note</th></tr>${d.apis.map((a) => `<tr><td><b>${esc(a.name)}</b></td><td class="small">${esc(a.use)}</td><td>${a.configured ? '<span class="badge b-good">présente</span>' : '<span class="badge b-warn">absente</span>'}</td><td class="small">${esc(a.note)}</td></tr>`).join('')}</table></div>
       <div class="card" style="margin-top:16px"><h2>IA disponibles</h2><table><tr><th>Modèle</th><th>État</th></tr>${d.ai.map((m) => `<tr><td>${esc(m.id)}</td><td>${m.reason ? `<span class="badge b-warn">${esc(m.reason)}</span>` : '<span class="badge b-good">prêt</span>'}</td></tr>`).join('')}</table></div>`;
   };
+
+  /* ---------------- machine : autopilote, affiliation, campagnes, tests, gagnantes ---------------- */
+
+  const money = (c) => Object.entries(c || {}).map(([cur, v]) => `${fmt(v.confirmees)} ${esc(cur)} confirmées · ${fmt(v.en_attente)} en attente${v.remboursees ? ` · ${fmt(v.remboursees)} remboursées` : ''}${v.annulees ? ` · ${fmt(v.annulees)} annulées` : ''}`).join('<br>') || '—';
+  const TIERS = {en_test: ['En test', 'b-info'], faible: ['Faible', 'b-bad'], moyenne: ['Moyenne', ''], prometteuse: ['Prometteuse', 'b-accent'], elevee: ['Élevée', 'b-good'], meilleure: ['Meilleure', 'b-good']};
+  const tier = (t) => (TIERS[t] ? `<span class="badge ${TIERS[t][1]}">${TIERS[t][0]}</span>` : '<span class="badge">non classée</span>');
+  const AGST = {ok: 'b-good', erreur: 'b-bad', ignore: ''};
+  const jsonBrief = (x) => esc(JSON.stringify(x ?? null).slice(0, 220));
+
+  views.autopilote = async () => {
+    const d = await api('/api/brain');
+    const ap = d.autopilote;
+    const stopCard = d.stop.active
+      ? `<div class="notice warn"><b>STOP GLOBAL actif</b> depuis ${dt(d.stop.at)}${d.stop.reason ? ` : ${esc(d.stop.reason)}` : ''}. Aucune nouvelle vidéo, aucun envoi. <button class="btn" id="resume-go" ${RO ? 'disabled' : ''}>Reprendre</button></div>`
+      : `<div class="card"><h2>STOP GLOBAL</h2><p class="small">Arrête toute nouvelle tâche et suspend les publications déjà confiées à Zernio (elles reviennent à la reprise). Les posts confiés à Metricool sont listés pour être mis en brouillon.</p><input id="stop-reason" placeholder="Raison (facultatif)" style="width:60%"> <button class="btn danger" id="stop-go" ${RO ? 'disabled' : ''}>STOP GLOBAL</button></div>`;
+    return `${stopCard}
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Autopilote ${ap.enabled ? '<span class="badge b-good">actif</span>' : '<span class="badge">arrêté</span>'}</h2>
+        <table>
+          <tr><td>Actif</td><td><select id="ap-enabled"><option value="true" ${ap.enabled ? 'selected' : ''}>oui</option><option value="false" ${!ap.enabled ? 'selected' : ''}>non</option></select></td></tr>
+          <tr><td>Vidéos par compte et par jour</td><td><input id="ap-per" type="number" min="0" max="20" value="${ap.videosPerDay}"></td></tr>
+          <tr><td>Comptes (vide = tous)</td><td><input id="ap-acc" value="${esc(ap.accounts.join(','))}"></td></tr>
+          <tr><td>Formats (vide = appris)</td><td><input id="ap-formats" value="${esc(ap.formats.join(','))}"></td></tr>
+          <tr><td>Durées (s)</td><td><input id="ap-dur" value="${esc(ap.durations.join(','))}"></td></tr>
+          <tr><td>Langues</td><td><input id="ap-lang" value="${esc(ap.languages.join(','))}"></td></tr>
+          <tr><td>Budget par jour / par mois (€)</td><td><input id="ap-bd" type="number" min="0" step="0.5" value="${ap.budgetDailyEur}" style="width:80px"> / <input id="ap-bm" type="number" min="0" step="1" value="${ap.budgetMonthlyEur}" style="width:80px"></td></tr>
+          <tr><td>Objectif</td><td><select id="ap-obj">${['ventes', 'clics', 'vues', 'abonnes'].map((o) => `<option ${o === ap.objective ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>
+          <tr><td>Tests A/B · variantes des gagnantes</td><td><select id="ap-ab"><option value="true" ${ap.abTests ? 'selected' : ''}>tests oui</option><option value="false" ${!ap.abTests ? 'selected' : ''}>tests non</option></select> <select id="ap-win"><option value="true" ${ap.winners ? 'selected' : ''}>gagnantes oui</option><option value="false" ${!ap.winners ? 'selected' : ''}>gagnantes non</option></select></td></tr>
+        </table>
+        <p class="small">Dépensé aujourd’hui : ${fmt(d.depenses.day)} € · ce mois : ${fmt(d.depenses.month)} € (appels enregistrés). Budget 0 € = fournisseurs gratuits uniquement.</p>
+        <button class="btn" id="ap-save" ${RO ? 'disabled' : ''}>Enregistrer</button> <button class="btn" id="brain-go" ${RO || d.stop.active ? 'disabled' : ''}>Lancer un passage maintenant</button> <span id="brain-job" class="small"></span>
+        <p class="small">Dernier passage du cerveau : ${dt(d.dernier_passage)}. La tâche planifiée en lance un chaque matin.</p>
+      </div>
+      <div class="card"><h2>Les 12 agents</h2><table><tr><th>Agent</th><th>Rôle</th><th>Dernier passage</th><th class="num">7 j</th></tr>${d.agents.map((a) => `<tr><td><b>${esc(a.nom)}</b></td><td class="small">${esc(a.role)}</td><td class="small">${a.dernier_passage ? `<span class="badge ${AGST[a.dernier_passage.status] || ''}">${esc(a.dernier_passage.status)}</span> ${dt(a.dernier_passage.started_at)}` : '—'}</td><td class="num">${fmt(a.sept_jours.reussis)}/${fmt(a.sept_jours.passages)}</td></tr>`).join('')}</table></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Journal commun des agents</h2><div class="scroll"><table><tr><th>Quand</th><th>Agent</th><th>État</th><th>Résultat</th></tr>${d.journal.map((j) => `<tr><td class="small">${dt(j.started_at)}</td><td>${esc(j.agent)}</td><td><span class="badge ${AGST[j.status] || ''}">${esc(j.status)}</span></td><td class="small">${j.error ? esc(j.error) : jsonBrief(j.resume)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucun passage enregistré</td></tr>'}</table></div></div>`;
+  };
+
+  views.affiliation = async () => {
+    const d = await api('/api/affiliate');
+    const t = d.rapport.total;
+    const row = (label, x) => `<tr><td>${label}</td><td class="num">${fmt(x.clics)}</td><td class="num">${fmt(x.inscriptions)}</td><td class="num">${fmt(x.ventes)}</td><td class="small">${money(x.commissions)}</td></tr>`;
+    return `<div class="grid g4">
+      ${[['Clics', t.clics], ['Inscriptions (filleuls)', t.inscriptions], ['Ventes attribuées', t.ventes]].map(([l, v]) => `<div class="card kpi"><span class="l">${l}</span><span class="v">${d.rapport.sources.length ? fmt(v) : '—'}</span><span class="s">${d.rapport.sources.length ? esc(d.rapport.sources.join(', ')) : 'aucune donnée importée'}</span></div>`).join('')}
+      <div class="card kpi"><span class="l">Commissions</span><span class="v small">${money(t.commissions)}</span><span class="s">chiffres de ton tableau de bord Systeme.io</span></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Liens à mettre dans chaque bio</h2><p class="small">Un sub-ID par compte : ton tableau de bord affilié Systeme.io sépare alors clics et ventes par compte.</p><table><tr><th>Compte</th><th>Sub-ID</th><th>Lien</th></tr>${d.liens_bio.map((l) => `<tr><td>${esc(l.account_id)}</td><td><code>${esc(l.sub_id)}</code></td><td class="small"><code>${esc(l.short_url || l.url)}</code></td></tr>`).join('') || '<tr><td colspan="3" class="empty">Lance un passage du cerveau pour créer les liens</td></tr>'}</table></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Par plateforme et par compte</h2><table><tr><th></th><th class="num">Clics</th><th class="num">Inscr.</th><th class="num">Ventes</th><th>Commissions</th></tr>${Object.entries(d.rapport.par_plateforme).map(([k, v]) => row(`<b>${esc(k)}</b>`, v)).join('')}${Object.entries(d.rapport.par_compte).map(([k, v]) => row(esc(k), v)).join('') || '<tr><td colspan="5" class="empty">Aucun chiffre pour l’instant</td></tr>'}</table></div>
+      <div class="card"><h2>Ajouter des chiffres réels</h2>
+        <p class="small">Recopie-les depuis ton tableau de bord affilié Systeme.io (rien n’est estimé).</p>
+        <table>
+          <tr><td>Date</td><td><input id="aff-date" type="date" value="${new Date().toISOString().slice(0, 10)}"></td></tr>
+          <tr><td>Sub-ID</td><td><select id="aff-sub"><option value="">(sans sub-ID)</option>${d.liens_bio.map((l) => `<option>${esc(l.sub_id)}</option>`).join('')}</select></td></tr>
+          <tr><td>Type</td><td><select id="aff-kind"><option value="click">clics</option><option value="signup">inscriptions</option><option value="sale">ventes</option><option value="commission">commission</option></select> <input id="aff-qty" type="number" min="0" value="1" style="width:70px"></td></tr>
+          <tr><td>Commission</td><td><input id="aff-amount" placeholder="10,20" style="width:80px"> <input id="aff-cur" value="EUR" style="width:50px"> <select id="aff-status"><option value="pending">en attente</option><option value="confirmed">confirmée</option><option value="cancelled">annulée</option><option value="refunded">remboursée</option></select></td></tr>
+          <tr><td>Référence</td><td><input id="aff-id" placeholder="n° de la commande (évite les doublons)"></td></tr>
+        </table>
+        <button class="btn" id="aff-save" ${RO ? 'disabled' : ''}>Enregistrer</button>
+        <p class="small" style="margin-top:10px">Ou un export CSV (colonnes : date, sub, clics, inscriptions, ventes, commission, devise, statut, id) :</p>
+        <input type="file" id="aff-file" accept=".csv,text/csv"> <button class="btn" id="aff-import" ${RO ? 'disabled' : ''}>Importer</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Règles du programme (contrat d’affiliation Systeme.io)</h2><ul class="list">${d.regles.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>
+    <div class="card" style="margin-top:16px"><h2>Derniers chiffres enregistrés</h2><div class="scroll"><table><tr><th>Jour</th><th>Sub-ID</th><th>Type</th><th class="num">Qté</th><th class="num">Montant</th><th>Statut</th><th>Source</th></tr>${d.evenements.map((e) => `<tr><td>${esc(e.day)}</td><td><code>${esc(e.sub_id || '—')}</code></td><td>${esc(e.kind)}</td><td class="num">${fmt(e.quantity)}</td><td class="num">${e.amount === null ? '—' : `${fmt(e.amount)} ${esc(e.currency || '')}`}</td><td>${esc(e.status || '')}</td><td class="small">${esc(e.source)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucun chiffre : rien n’est inventé tant que tu n’as rien importé</td></tr>'}</table></div></div>`;
+  };
+
+  views.campagnes = async () => {
+    const d = await api('/api/campaigns');
+    return `<div class="grid g2">
+      <div class="card"><h2>Nouvelle campagne</h2><table>
+        <tr><td>Nom</td><td><input id="cmp-name" placeholder="Décembre : tunnels de vente"></td></tr>
+        <tr><td>Objectif</td><td><select id="cmp-obj">${d.objectifs.map((o) => `<option>${o}</option>`).join('')}</select></td></tr>
+        <tr><td>Type de contenu</td><td><select id="cmp-cat"><option value="">—</option>${d.types.map((o) => `<option>${o}</option>`).join('')}</select></td></tr>
+        <tr><td>Comptes</td><td><input id="cmp-acc" placeholder="tiktok-12eure21,youtube-zzetu"></td></tr>
+        <tr><td>Du / au</td><td><input id="cmp-start" type="date"> <input id="cmp-end" type="date"></td></tr>
+      </table><button class="btn" id="cmp-save" ${RO ? 'disabled' : ''}>Créer</button></div>
+      <div class="card"><h2>Types de contenus : ce qui attire vraiment</h2><table><tr><th>Type</th><th class="num">Vidéos</th><th class="num">Vues moy.</th><th class="num">Clics</th><th class="num">Ventes</th></tr>${d.categories.map((c) => `<tr><td>${esc(c.categorie)}</td><td class="num">${fmt(c.videos)}</td><td class="num">${fmt(c.vues_moyennes)}</td><td class="num">${fmt(c.clics_attribues)}</td><td class="num">${fmt(c.ventes_attribuees)}</td></tr>`).join('')}</table><p class="small">Clics et ventes par vidéo : seulement quand le lien propre de la vidéo a servi.</p></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Campagnes</h2><table><tr><th>Campagne</th><th>Objectif</th><th>Type</th><th class="num">Vidéos</th><th class="num">Vues</th><th class="num">Ventes</th><th>Commissions</th></tr>${d.campagnes.map((c) => `<tr><td><b>${esc(c.name)}</b><br><span class="small"><code>${esc(c.id)}</code> · ${esc(c.comptes.join(', '))}</span></td><td>${esc(c.objective)}</td><td>${esc(c.category || '—')}</td><td class="num">${fmt(c.videos.length)}</td><td class="num">${fmt(c.vues)}</td><td class="num">${fmt(c.affiliation ? c.affiliation.ventes : null)}</td><td class="small">${c.affiliation ? money(c.affiliation.commissions) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune campagne</td></tr>'}</table></div>`;
+  };
+
+  views.tests = async () => {
+    const d = await api('/api/experiments');
+    return `<div class="card"><h2>Nouveau test</h2><p class="small">Base : une vidéo validée. Chaque variante change un seul élément (A accroche, B narration, C montage, D musique, E appel à l’action) et sera produite, contrôlée et programmée comme une nouvelle vidéo.</p>
+      <input id="ab-base" placeholder="identifiant de la vidéo (ss_…)"> ${['hook', 'narration', 'montage', 'musique', 'cta'].map((x) => `<label class="small"><input type="checkbox" class="ab-dim" value="${x}" ${x === 'hook' || x === 'cta' ? 'checked' : ''}> ${x}</label>`).join(' ')} <button class="btn" id="ab-go" ${RO ? 'disabled' : ''}>Créer le test</button></div>
+    ${d.tests.map((t) => `<div class="card" style="margin-top:16px"><h2>${esc(t.concept)} <span class="badge ${t.status === 'gagnant' ? 'b-good' : t.status === 'en_cours' ? 'b-accent' : ''}">${esc(t.status)}</span> <span class="small"><code>${esc(t.id)}</code> · ${esc(t.account_id)}</span> <button class="btn" data-abeval="${esc(t.id)}" ${RO ? 'disabled' : ''}>Évaluer</button></h2>
+      <p class="small">${esc(t.decision ? t.decision.conclusion || t.decision.raison || '' : 'pas encore évalué')} · minimum ${fmt(t.min_views)} vues et ${fmt(t.min_hours)} h par variante</p>
+      <table><tr><th>Variante</th><th>Critère</th><th>Changement</th><th>Vidéo</th><th class="num">Vues</th><th class="num">P(meilleure)</th></tr>${t.variantes.map((v) => {
+        const m = t.decision && t.decision.mesures ? t.decision.mesures.find((x) => x.variant === v.variant) : null;
+        const p = t.decision && t.decision.probabilites ? t.decision.probabilites[v.variant] : null;
+        return `<tr><td><b>${esc(v.variant)}</b>${t.winner === v.variant ? ' 🏆' : ''}</td><td>${esc(v.dimension)}</td><td class="small">${esc(v.description || '')}</td><td>${v.slideshow_id ? `<a href="#" data-vid="${esc(v.slideshow_id)}">${esc(v.statut_video || '')}</a>` : '—'}</td><td class="num">${fmt(m ? m.views : null)}</td><td class="num">${p === null || p === undefined ? '—' : `${Math.round(p * 100)} %`}</td></tr>`;
+      }).join('')}</table></div>`).join('') || '<div class="card" style="margin-top:16px"><div class="empty">Aucun test : l’autopilote en lance un quand un compte a assez de place dans son calendrier.</div></div>'}`;
+  };
+
+  views.gagnantes = async () => {
+    const d = await api('/api/winners');
+    return `<div class="grid g4">${d.paliers.map((p) => `<div class="card kpi"><span class="l">${esc(p.libelle)}</span><span class="v">${fmt(p.videos)}</span><span class="s">${tier(p.palier)}</span></div>`).join('') || '<div class="card"><div class="empty">Aucune vidéo classée</div></div>'}</div>
+    <div class="card" style="margin-top:16px"><h2>Ce qui fait la force des meilleures vidéos</h2>${d.gagnantes.length ? `<table><tr><th>Vidéo</th><th>Accroche</th><th>Storytelling</th><th>Montage</th><th>Musique</th><th>Voix</th><th class="num">Score</th></tr>${d.gagnantes.map((g) => `<tr><td><a href="#" data-vid="${esc(g.video)}">${esc(g.compte)}</a> ${tier(g.palier)}</td><td class="small">${esc(g.accroche.type || '')} · ${esc(g.accroche.texte || '')}</td><td>${esc(g.storytelling || '')}</td><td class="small">${esc(g.montage.modele || '')} · ${esc((g.montage.transitions || []).join(', '))}</td><td>${esc(g.musique || '')}</td><td>${esc(g.voix || '')}</td><td class="num">${fmt(g.score)}</td></tr>`).join('')}</table><p class="small">L’autopilote crée de nouvelles vidéos originales avec ces formats et ces durées ; il ne republie jamais la même vidéo.</p>` : '<div class="empty">Pas encore de vidéo « élevée » ou « meilleure » : il faut 48 h, 100 vues et au moins 4 vidéos mûres par compte.</div>'}</div>
+    <div class="card" style="margin-top:16px"><h2>Classement (comparé aux autres vidéos du même compte)</h2><table><tr><th>Vidéo</th><th>Compte</th><th>Palier</th><th class="num">Score</th><th class="num">Vues</th></tr>${d.classees.map((v) => `<tr><td><a href="#" data-vid="${esc(v.id)}">${esc((v.hook || v.id).slice(0, 70))}</a></td><td>${esc(v.account_id)}</td><td>${tier(v.perf_tier)}</td><td class="num">${fmt(v.perf_score)}</td><td class="num">${fmt(v.views)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Classement au prochain passage du cerveau</td></tr>'}</table><p class="small">Classé le ${dt(d.classe_le)}. Un score n’est jamais une garantie de viralité.</p></div>`;
+  };
+
+  views.bibliotheque = async () => {
+    const d = await api('/api/library');
+    return `<div class="card"><table><tr><th>Vidéo</th><th>Compte</th><th>État</th><th>Palier</th><th class="num">Contrôle</th><th class="num">Vues</th><th>Créneau</th><th>Suivi</th></tr>${d.videos.map((v) => `<tr><td><a href="#" data-vid="${esc(v.id)}">${esc((v.hook || v.id).slice(0, 70))}</a>${v.parent_id ? ' <span class="small">(copie ou variante)</span>' : ''}${v.lien ? ` · <a href="${esc(v.lien)}" target="_blank" rel="noopener" class="small">voir en ligne</a>` : ''}</td><td>${esc(v.account_id)}</td><td>${badge(v.status)}</td><td>${tier(v.perf_tier)}</td><td class="num">${fmt(v.qc_score)}</td><td class="num">${fmt(v.views)}</td><td class="small">${dt(v.creneau)}</td><td><code class="small">${esc(v.sub_id || '—')}</code></td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune vidéo finie</td></tr>'}</table></div>`;
+  };
+
+  views.tendances = async () => {
+    const d = await api('/api/trends');
+    return `<div class="card">${d.tendances.length ? `<table><tr><th>Tendance</th><th>Statut</th><th class="num">Récents</th><th class="num">Évolution</th></tr>${d.tendances.map((t) => `<tr><td>${esc(t.kind === 'hook_type' ? 'Accroche' : t.kind === 'topic' ? 'Sujet' : t.kind === 'hashtag' ? 'Hashtag' : t.kind)} : <b>${esc(t.label)}</b></td><td>${esc(t.status || '')}</td><td class="num">${fmt(t.recent)}</td><td class="num">${t.growth === null || t.growth === undefined ? '—' : `${Math.round(t.growth * 100)} %`}</td></tr>`).join('')}</table>` : '<div class="empty">Aucune tendance : importe des publications de la niche (Veille concurrentielle)</div>'}</div>`;
+  };
+
+  views.modeles = async () => {
+    const d = await api('/api/models');
+    const txt = Array.isArray(d.texte) ? d.texte : d.texte && d.texte.models ? d.texte.models : [];
+    return `<div class="grid g2">
+      <div class="card"><h2>Textes (scripts, accroches)</h2>${txt.length ? `<table><tr><th>Modèle</th><th>État</th></tr>${txt.map((m) => `<tr><td>${esc(m.id || m.model || m.name)}</td><td>${m.reason ? `<span class="badge b-warn">${esc(m.reason)}</span>` : '<span class="badge b-good">disponible</span>'}</td></tr>`).join('')}</table>` : `<pre class="small">${jsonBrief(d.texte)}</pre>`}<p class="small">Sans IA joignable, la bibliothèque vérifiée hors ligne écrit les scripts.</p></div>
+      <div class="card"><h2>Moteurs vidéo IA</h2><table><tr><th>Moteur</th><th>État</th></tr>${(d.video || []).map((v) => `<tr><td>${esc(v.label || v.id)}</td><td>${v.configured ? '<span class="badge b-info">clé présente (non testé)</span>' : '<span class="badge">clé absente</span>'}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Aucun</td></tr>'}</table><p class="small">Jamais de génération simulée : sans moteur, les scènes viennent des banques sous licence et du moteur 3D local.</p></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Voix</h2><table><tr><th>Voix</th><th>Moteur</th><th>Langue</th><th>Genre</th><th>Licence</th></tr>${d.voix.map((v) => `<tr><td><b>${esc(v.voix)}</b></td><td>${esc(v.moteur)}</td><td>${esc(v.langue)}</td><td>${esc(v.genre)}</td><td class="small">${esc(v.licence)}</td></tr>`).join('')}</table><p class="small">Aperçus d’écoute : page Audio Studio.</p></div>`;
+  };
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target;
+    if (!t || !t.id && !(t.dataset && t.dataset.abeval)) return;
+    try {
+      if (t.id === 'stop-go') {
+        if (!confirm('STOP GLOBAL : arrêter toutes les nouvelles tâches et suspendre les publications programmées ?')) return;
+        const r = await post('/api/control/stop', {reason: $('#stop-reason').value || undefined});
+        toast(`STOP actif : ${r.suspendues.filter((s) => s.suspendu).length} publication(s) suspendue(s), ${r.metricool.length} chez Metricool à mettre en brouillon`);
+        return route();
+      }
+      if (t.id === 'resume-go') {
+        const r = await post('/api/control/resume');
+        toast(`Reprise : ${r.replanifiees.length} publication(s) replanifiée(s)`);
+        return route();
+      }
+      if (t.id === 'ap-save') {
+        const lst = (id) => $(id).value.split(',').map((x) => x.trim()).filter(Boolean);
+        await post('/api/autopilot', {enabled: $('#ap-enabled').value === 'true', videosPerDay: Number($('#ap-per').value), accounts: lst('#ap-acc'), formats: lst('#ap-formats'), durations: lst('#ap-dur').map(Number), languages: lst('#ap-lang'), budgetDailyEur: Number($('#ap-bd').value), budgetMonthlyEur: Number($('#ap-bm').value), objective: $('#ap-obj').value, abTests: $('#ap-ab').value === 'true', winners: $('#ap-win').value === 'true'});
+        toast('Autopilote enregistré');
+        return route();
+      }
+      if (t.id === 'brain-go') {
+        const j = await post('/api/brain', {});
+        return pollJob(j.id, $('#brain-job'));
+      }
+      if (t.id === 'aff-save') {
+        const kind = $('#aff-kind').value;
+        await post('/api/affiliate/record', {day: $('#aff-date').value, subId: $('#aff-sub').value || null, kind, quantity: kind === 'commission' ? 1 : Number($('#aff-qty').value), amount: kind === 'commission' ? $('#aff-amount').value : undefined, currency: kind === 'commission' ? $('#aff-cur').value : undefined, status: kind === 'commission' ? $('#aff-status').value : undefined, externalId: $('#aff-id').value || null});
+        toast('Chiffre enregistré');
+        return route();
+      }
+      if (t.id === 'aff-import') {
+        const f = await readFile($('#aff-file'));
+        const r = await post('/api/affiliate/import', {content: f.content});
+        toast(`${r.evenements} chiffre(s) importé(s)${r.erreurs.length ? `, ${r.erreurs.length} erreur(s) : ${r.erreurs[0]}` : ''}`, 6000);
+        return route();
+      }
+      if (t.id === 'cmp-save') {
+        await post('/api/campaigns', {name: $('#cmp-name').value, objective: $('#cmp-obj').value, category: $('#cmp-cat').value || undefined, accounts: $('#cmp-acc').value.split(',').map((x) => x.trim()).filter(Boolean), startsAt: $('#cmp-start').value || undefined, endsAt: $('#cmp-end').value || undefined});
+        toast('Campagne créée');
+        return route();
+      }
+      if (t.id === 'ab-go') {
+        const dims = [...document.querySelectorAll('.ab-dim:checked')].map((x) => x.value);
+        const r = await post('/api/experiments', {base: $('#ab-base').value.trim(), dimensions: dims});
+        toast(`Test ${r.id} : ${r.variants.filter((v) => v.slideshowId).length} variante(s) à produire`);
+        return route();
+      }
+      if (t.dataset && t.dataset.abeval) {
+        const r = await post(`/api/experiments/${t.dataset.abeval}/evaluate`);
+        toast(r.conclusion || r.raison || r.statut, 6000);
+        return route();
+      }
+    } catch (err) {
+      toast(err.message, 6000);
+    }
+  });
 
   /* ---------------- events ---------------- */
 

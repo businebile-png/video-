@@ -13,6 +13,7 @@ import {composeBatch} from '../generate/composer.js';
 import type {Slide} from '../generate/types.js';
 import * as data from './data.js';
 import * as vdata from './video-data.js';
+import * as bdata from './brain-data.js';
 
 /** Renders two sample slides per template (cover + one content slide) into var/previews for the template library. */
 export async function renderPreviews(db: Db, cfg: AppConfig): Promise<string[]> {
@@ -74,7 +75,15 @@ export async function writeSnapshot(db: Db, cfg: AppConfig, outFile: string, opt
   for (const id of recent) slideshows[id] = data.slideshowDetail(db, id);
   const snapshot: any = {
     takenAt: isoInZone(new Date()),
-    overview: data.overview(db, cfg),
+    overview: {...data.overview(db, cfg), machine: bdata.overviewExtra(db)},
+    brain: bdata.brainPage(db),
+    affiliate: bdata.affiliatePage(db),
+    campaigns: bdata.campaignsPage(db),
+    experiments: bdata.experimentsPage(db),
+    winners: bdata.winnersPage(db),
+    trends: bdata.trendsPage(db),
+    models: await bdata.modelsPage(db, cfg),
+    library: bdata.libraryPage(db),
     accounts: data.accountsPage(db),
     competitors: data.competitorsPage(db),
     posts: data.postsPage(db, {limit: 200, sort: 'score'}),
