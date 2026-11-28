@@ -51,9 +51,15 @@ export function checkSlot(db: Db, cfg: AppConfig, account: Account, at: Date, ex
   const sameDay = db.get<{n: number}>(`SELECT COUNT(*) AS n FROM schedule WHERE account_id = ? AND status IN ${ACTIVE} AND scheduled_for >= ? AND scheduled_for < ? AND id != ?`, account.id, dayStart, dayEnd, excludeId ?? '')!.n;
   const dailyCap = Math.min(account.limits.maxPerDay, (!videos && spec.dailyCap) || Infinity);
   if (sameDay >= dailyCap) return {ok: false, reason: `plafond du jour atteint (${dailyCap})`};
-  const weekStart = new Date(at.getTime() - 6 * 86_400_000).toISOString();
-  const week = db.get<{n: number}>(`SELECT COUNT(*) AS n FROM schedule WHERE account_id = ? AND status IN ${ACTIVE} AND scheduled_for >= ? AND scheduled_for <= ? AND id != ?`, account.id, weekStart, at.toISOString(), excludeId ?? '')!.n;
-  if (week >= account.limits.maxPerWeek) return {ok: false, reason: `plafond sur 7 jours atteint (${account.limits.maxPerWeek})`};
+  // Rolling 7-day cap: no window of 7 days that would contain this post (before or after it) may exceed the cap.
+  const span = 7 * 86_400_000;
+  const around = db
+    .all<{t: string}>(`SELECT scheduled_for AS t FROM schedule WHERE account_id = ? AND status IN ${ACTIVE} AND scheduled_for > ? AND scheduled_for < ? AND id != ?`, account.id, new Date(at.getTime() - span).toISOString(), new Date(at.getTime() + span).toISOString(), excludeId ?? '')
+    .map((r) => Date.parse(r.t));
+  const times = [...around, at.getTime()];
+  // The fullest window containing `at` starts on one of the posts between 7 days before it and itself.
+  const worst = Math.max(...times.filter((w) => w <= at.getTime()).map((w) => times.filter((t) => t >= w && t < w + span).length));
+  if (worst > account.limits.maxPerWeek) return {ok: false, reason: `plafond sur 7 jours atteint (${account.limits.maxPerWeek})`};
   const gap = account.limits.minGapMinutes * 60_000;
   const near = db.get<{n: number}>(
     `SELECT COUNT(*) AS n FROM schedule WHERE account_id = ? AND status IN ${ACTIVE} AND scheduled_for > ? AND scheduled_for < ? AND id != ?`,

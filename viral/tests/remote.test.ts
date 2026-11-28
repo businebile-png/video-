@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {calendarHasRoom, refreshRemote} from '../src/video/cli.js';
+import {checkSlot} from '../src/publish/scheduler.js';
 import {getAccount} from '../src/core/accounts.js';
 import {addDays, zonedInstant, zonedParts} from '../src/core/util.js';
 import {tmpDb} from './helpers.js';
@@ -58,5 +59,27 @@ describe('tâche du matin', () => {
     // Room again once the second week is freed (the account also has a rolling 7-day cap).
     db.run("UPDATE schedule SET status = 'cancelled' WHERE scheduled_for >= ?", zonedInstant(addDays(today, 8), '00:00', cfg.accounts.timezone).toISOString());
     expect(calendarHasRoom(db, cfg, acc)).toBe(true);
+  });
+});
+
+describe('plafond sur 7 jours', () => {
+  it('compte toute fenêtre de 7 jours contenant le créneau, avant comme après', () => {
+    const {db, cfg} = tmpDb();
+    const acc = getAccount(db, 'tiktok-12eure21'); // 2 par jour, 10 sur 7 jours
+    const tz = cfg.accounts.timezone;
+    const today = zonedParts(new Date(), tz).dateKey;
+    const now = new Date().toISOString();
+    const at = (d: number, t: string) => zonedInstant(addDays(today, d), t, tz);
+    const add = (d: number, t: string) => db.upsert('schedule', {id: `w${d}${t}`, slideshow_id: `ss_w${d}${t}`, account_id: acc.id, platform: 'tiktok', provider: 'zernio', scheduled_for: at(d, t).toISOString(), status: 'queued_remote', provider_post_id: `w${d}${t}`, attempts: 1, max_attempts: 3, created_at: now, updated_at: now});
+    // Ten posts on days 1 to 5.
+    for (let d = 1; d <= 5; d++) for (const t of ['12:30', '17:30']) add(d, t);
+    // Day 7 is within 7 days of day 1: an eleventh post there would make 11 in one week.
+    expect(checkSlot(db, cfg, acc, at(7, '12:30'))).toMatchObject({ok: false, reason: expect.stringMatching(/7 jours/)});
+    expect(checkSlot(db, cfg, acc, at(7, '17:30')).ok).toBe(false);
+    // Day 8 at 12:30 is exactly 7 days after day 1 at 12:30: that post has left the window.
+    expect(checkSlot(db, cfg, acc, at(8, '12:30')).ok).toBe(true);
+    // Looking ahead too: before a full week that is already planned, no room either.
+    for (let d = 11; d <= 15; d++) for (const t of ['12:30', '17:30']) add(d, t);
+    expect(checkSlot(db, cfg, acc, at(9, '12:30')).ok).toBe(false);
   });
 });
