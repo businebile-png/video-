@@ -75,3 +75,14 @@
 | Musique | **originale** | 13 ambiances composées par la machine, aucun droit tiers. Aucune piste externe enregistrée. |
 | Statistiques vidéo (Zernio) | **fonctionnent** | Temps de visionnage moyen, taux de visionnage complet et abonnements gagnés importés : sur 25 vidéos du studio, 1,5 s de visionnage moyen et 0,6 % vues jusqu'au bout. |
 | Vidéos concurrentes (Firecrawl / ScrapeCreators) | **fonctionne** | 6 vidéos analysées (7 crédits) : durée, sous-titres, accroche, structure, appel à l'action. Les transcriptions n'ont pas été renvoyées par ce service ; la recherche de Shorts YouTube « systeme.io » est revenue vide. |
+
+## Audit affiliation et publication — 28 novembre 2026, fin d'après-midi (essais réels)
+
+| Point | État | Constat |
+|---|---|---|
+| Metricool (marque z.zir) | **connecté** | TikTok @12eure21, YouTube (chaîne UCr1kbi4…), Instagram et Threads @12eu125 reliés. Formule gratuite : 20 publications par mois ; 1 Reel programmé en décembre. Aucune SmartLink créée (0 visite, 0 clic). |
+| Zernio, liens suivis | **accessibles, aucun créé** | `GET /v1/tracking-sites` et `/v1/tracking-links` répondent 200 (listes vides). Création possible avec `affiliate:zernio-links --site <url>`. |
+| Zernio, déplacement et annulation de posts | **testés** | Un post TikTok déplacé du 04/12 au 05/12 17:30 (`PUT`), relu au bon horaire. `DELETE` sert au STOP global (quota d'envoi remboursé). |
+| Systeme.io, sub-ID | **documenté officiellement** | `&sub=…` sépare clics et conversions par source dans le tableau de bord affilié (systeme.io/glossary/affiliate-link). |
+| Systeme.io, données des affiliés | **pas d'API** | Clics, filleuls, ventes et commissions se lisent dans le tableau de bord affilié ; les webhooks officiels (contact, tag, opt-in, « New sale », « Sale canceled ») ne couvrent que les produits du compte. Import CSV et saisie prévus. |
+| Intégrations « Tricore » et « Stoleez » | **introuvables** | Aucun connecteur, serveur MCP ou paquet de ces noms dans l'environnement. Connecteurs présents : Zernio, Metricool, Firecrawl, Perspective AI, GitHub, Claude Docs. |
