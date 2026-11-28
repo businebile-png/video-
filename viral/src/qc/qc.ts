@@ -25,7 +25,7 @@ export interface QcReport {
   score: number;
   errors: QcIssue[];
   warnings: QcIssue[];
-  checks: Record<string, 'ok' | 'avertissement' | 'échec' | 'non vérifié'>;
+  checks: Record<string, 'ok' | 'avertissement' | 'échec' | 'non vérifié' | 'vidéo (MP4)'>;
   readability: number;
   at: string;
 }
@@ -180,8 +180,12 @@ export function runQc(db: Db, cfg: AppConfig, slideshowId: string): QcReport {
 
   // Visual quality and dimensions (after rendering).
   const qcPrev = parseJson<any>(ss.qc_json, {});
-  const images = db.all('SELECT * FROM images WHERE slideshow_id = ? ORDER BY slide_index', slideshowId);
-  if (!images.length) {
+  // A video is checked on its MP4 (video QC): images left from its carousel days are not part of it.
+  const images = ss.kind === 'video' ? [] : db.all('SELECT * FROM images WHERE slideshow_id = ? ORDER BY slide_index', slideshowId);
+  if (ss.kind === 'video') {
+    checks.visuel = 'vidéo (MP4)';
+    checks.dimensions = 'vidéo (MP4)';
+  } else if (!images.length) {
     checks.visuel = 'non vérifié';
     checks.dimensions = 'non vérifié';
   } else {

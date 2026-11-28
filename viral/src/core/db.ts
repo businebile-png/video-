@@ -366,6 +366,91 @@ const MIGRATIONS: string[] = [
   ALTER TABLE posts ADD COLUMN completion_rate REAL;
   ALTER TABLE posts ADD COLUMN new_followers INTEGER;
   `,
+  // 5 — affiliate tracking (links with sub-IDs, clicks, sign-ups, sales, commissions), campaigns, A/B tests,
+  //     performance tiers of our videos, and the journal of the agents run by the central brain.
+  `
+  CREATE TABLE IF NOT EXISTS campaigns (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    objective TEXT NOT NULL,
+    category TEXT,
+    accounts_json TEXT NOT NULL DEFAULT '[]',
+    destination TEXT,
+    starts_at TEXT, ends_at TEXT,
+    budget_eur REAL,
+    status TEXT NOT NULL DEFAULT 'active',
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS affiliate_links (
+    id TEXT PRIMARY KEY,
+    scope TEXT NOT NULL,
+    account_id TEXT,
+    slideshow_id TEXT,
+    campaign_id TEXT,
+    sub_id TEXT NOT NULL UNIQUE,
+    url TEXT NOT NULL,
+    short_url TEXT,
+    provider TEXT NOT NULL DEFAULT 'direct',
+    provider_link_id TEXT,
+    placement TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_aff_links_video ON affiliate_links(slideshow_id);
+  CREATE TABLE IF NOT EXISTS affiliate_events (
+    id TEXT PRIMARY KEY,
+    day TEXT NOT NULL,
+    sub_id TEXT,
+    kind TEXT NOT NULL,
+    quantity REAL NOT NULL DEFAULT 1,
+    amount REAL,
+    currency TEXT,
+    status TEXT,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_aff_events_ext ON affiliate_events(source, external_id);
+  CREATE INDEX IF NOT EXISTS idx_aff_events_sub ON affiliate_events(sub_id, kind);
+  CREATE TABLE IF NOT EXISTS experiments (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    concept TEXT NOT NULL,
+    base_slideshow_id TEXT,
+    status TEXT NOT NULL,
+    min_views INTEGER NOT NULL DEFAULT 300,
+    min_hours INTEGER NOT NULL DEFAULT 48,
+    winner TEXT,
+    decision_json TEXT,
+    created_at TEXT NOT NULL,
+    decided_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS experiment_variants (
+    experiment_id TEXT NOT NULL,
+    variant TEXT NOT NULL,
+    dimension TEXT NOT NULL,
+    slideshow_id TEXT,
+    description TEXT,
+    PRIMARY KEY (experiment_id, variant)
+  );
+  CREATE TABLE IF NOT EXISTS agent_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL,
+    summary_json TEXT,
+    error TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_agent_runs ON agent_runs(agent, started_at);
+  ALTER TABLE slideshows ADD COLUMN campaign_id TEXT;
+  ALTER TABLE slideshows ADD COLUMN content_category TEXT;
+  ALTER TABLE slideshows ADD COLUMN perf_tier TEXT;
+  ALTER TABLE slideshows ADD COLUMN perf_score REAL;
+  ALTER TABLE posts ADD COLUMN profile_visits INTEGER;
+  `,
 ];
 
 export class Db {
