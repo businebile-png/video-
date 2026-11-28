@@ -30,7 +30,7 @@ if [ -s "$OUT/jour.json" ]; then
   node -e '
     const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     const fmt = (iso) => new Date(iso).toLocaleString("fr-FR", {timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short"});
-    const made = r.comptes.filter((c) => c.lot).map((c) => `${c.compte} : ${c.faites} faite(s), ${c.echouees} échec(s)`).join(" ; ") || "aucun compte en publication automatique";
+    const made = r.comptes.filter((c) => c.lot).map((c) => `${c.compte} : ${c.faites} faite(s), ${c.echouees} échec(s)`).join(" ; ") || "aucune fabriquée aujourd’hui (raisons ci-dessous)";
     const slots = r.creneaux.map((c) => `${fmt(c.creneau)} (${c.statut}${c.zernio ? ", Zernio " + c.zernio : ""}${c.erreur ? ", " + c.erreur : ""})`).join(" ; ") || "aucun nouveau créneau";
     console.log(`Vidéos du jour : ${made}.`);
     console.log(`Programmées : ${slots}.`);

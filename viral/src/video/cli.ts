@@ -1,6 +1,7 @@
 import type {Db} from '../core/db.js';
 import type {AppConfig} from '../core/config.js';
-import {getAccount} from '../core/accounts.js';
+import {getAccount, type Account} from '../core/accounts.js';
+import {nextSlot} from '../publish/scheduler.js';
 import {parseJson} from '../core/util.js';
 import {loadMedia, providerCosts} from './media.js';
 import {voiceStatus} from './voice.js';
@@ -454,6 +455,12 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
           report.push({compte: a.id, ignore: ready.reason});
           continue;
         }
+        // No video is made that could not be scheduled: when the account's calendar is already full for the next
+        // 14 days (its own daily and weekly caps), today's production for it is skipped (no compute, no tokens).
+        if (!calendarHasRoom(db, cfg, a)) {
+          report.push({compte: a.id, ignore: 'calendrier déjà rempli sur 14 jours, aucune vidéo de plus aujourd’hui'});
+          continue;
+        }
         const b = createBatch(db, {accountId: a.id, quantity: per, voice: flags.voice as string | undefined, engine: 'auto', budgetEur: 0});
         const r = await runBatch(db, cfg, b.batchId, {log});
         await syncRemote(db).catch(() => null);
@@ -494,6 +501,11 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
     default:
       return false;
   }
+}
+
+/** At least one free slot for this account in the next `days` days (its caps, gaps, window and reserved times). */
+export function calendarHasRoom(db: Db, cfg: AppConfig, account: Account, days = 14): boolean {
+  return nextSlot(db, cfg, account, new Date(), days) !== null;
 }
 
 /** Posts already scheduled at Zernio (by this machine elsewhere, the daily task, or by hand) join the calendar: no double slot. */
