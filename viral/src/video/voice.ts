@@ -376,7 +376,26 @@ export const SPOKEN_LEXICON: Array<[RegExp, string]> = [
   [/(^|[.!?]\s+)Lien en bio\b/g, '$1Le lien est dans ma bio'],
 ];
 export function ttsText(text: string): string {
-  return SPOKEN_LEXICON.reduce((t, [re, said]) => t.replace(re, said), text);
+  return numbersInWords(SPOKEN_LEXICON.reduce((t, [re, said]) => t.replace(re, said), text));
+}
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** Feminine nouns that follow « 1 » in our scripts (« une formation », « une page »…); « un » otherwise. */
+const FEMININE = new Set(['formation', 'formations', 'page', 'pages', 'liste', 'vidéo', 'minute', 'heure', 'semaine', 'offre', 'erreur', 'étape', 'astuce', 'question', 'chose', 'fonctionnalité', 'boutique', 'newsletter', 'campagne', 'automatisation', 'adresse', 'séquence', 'réponse', 'idée', 'règle', 'fois', 'personne', 'vente', 'raison', 'méthode', 'solution', 'option', 'année', 'journée', 'communauté', 'formule']);
+
+/**
+ * Numbers and dates said in words (the voices read « 4 choses » as « bonne chose », « 28/11/2026 » as noise):
+ * dates, prices with cents, thousands, « 1 » agreed with its noun, then every other whole number.
+ */
+export function numbersInWords(text: string): string {
+  const w = (n: number) => (n === 0 ? 'zéro' : frenchNumber(n));
+  return text
+    .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (m, d, mo, y) => (MONTHS[Number(mo) - 1] ? `${Number(d) === 1 ? 'premier' : w(Number(d))} ${MONTHS[Number(mo) - 1]} ${w(Number(y))}` : m))
+    .replace(/(\d{1,3})[\u00A0\u202F ](\d{3})\b/g, '$1$2')
+    .replace(/\b(\d+),(\d{2})\s*euros\b/g, (_, a, b) => `${w(Number(a))} euros ${w(Number(b))}`)
+    .replace(/\b(\d+),(\d+)\b/g, (_, a, b) => `${w(Number(a))} virgule ${w(Number(b))}`)
+    .replace(/(^|[^\p{L}\d])1\s+(\p{L}+)/gu, (_, pre, noun) => `${pre}${FEMININE.has(noun.toLowerCase()) ? 'une' : 'un'} ${noun}`)
+    .replace(/\b\d{1,6}\b/g, (n) => w(Number(n)));
 }
 export function spokenTokens(text: string): string[] {
   let t = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

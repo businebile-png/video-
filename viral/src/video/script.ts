@@ -195,7 +195,8 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
     const productText = withoutLinkMention(cta.product.body).replace(/\s*:\s*$/, '').trim();
     const brand = /^systeme\.?io$/i.test(cta.product.title.trim());
     const lead = brand ? '' : cta.product.title.replace(/[.:!]+$/, '').trim();
-    const spoken = lead ? `${lead}, ${productText.charAt(0).toLowerCase() === 's' && /^systeme/i.test(productText) ? productText : productText}` : productText;
+    // « Envie de tester ? Systeme.io… » (a question or an exclamation is not followed by a comma).
+    const spoken = lead ? `${lead}${/[?!]$/.test(lead) ? ' ' : ', '}${productText}` : productText;
     push('product', 'product', endSentence(spoken), {label: lead || undefined, product: {title: 'Systeme.io', body: endSentence(productText)}, note: 'Lien affilié'}, cta.factIds ?? [], ['Systeme.io'], true);
   }
   const engagement = [cta?.title, cta?.body].filter(Boolean).map((x) => endSentence(x!)).join(' ');
