@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {isStopped} from '../core/control.js';
 import path from 'node:path';
 import type {Db} from '../core/db.js';
 import type {AppConfig} from '../core/config.js';
@@ -52,6 +53,11 @@ export async function runDue(db: Db, cfg: AppConfig, opts: {now?: Date; dryRun?:
   );
   const rows = rows0.filter((r) => r.provider === 'zernio' || new Date(r.scheduled_for).getTime() <= now.getTime() + metaLead);
   const report: RunReport = {considered: rows.length, published: 0, queued: 0, deferred: 0, failed: 0, manual: 0, skipped: [], dryRun: !!opts.dryRun};
+  // STOP GLOBAL: nothing new leaves the machine; the queue is kept as it is for the restart.
+  if (isStopped(db)) {
+    for (const r of rows) report.skipped.push({id: r.id, reason: 'STOP GLOBAL actif'});
+    return report;
+  }
   const readiness = new Map<string, {ok: boolean; reason?: string}>();
   for (const row of rows) {
     const ss = db.get('SELECT * FROM slideshows WHERE id = ?', row.slideshow_id);

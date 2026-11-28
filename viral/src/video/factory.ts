@@ -1,4 +1,6 @@
 import type {Db} from '../core/db.js';
+import {isStopped} from '../core/control.js';
+import {agentLog, STEP_AGENT} from '../brain/journal.js';
 import type {AppConfig} from '../core/config.js';
 import {getAccount, videoSettings} from '../core/accounts.js';
 import {id as newId, nowIso, parseJson, rng, sleep} from '../core/util.js';
@@ -123,6 +125,11 @@ export async function runBatch(db: Db, cfg: AppConfig, batchId: string, opts: Ru
     for (;;) {
       const fresh = db.get<any>('SELECT status, spent_eur, budget_eur FROM video_batches WHERE id = ?', batchId)!;
       if (fresh.status === 'cancelled' || fresh.status === 'paused') break;
+      if (isStopped(db)) {
+        db.run("UPDATE video_batches SET status = 'paused', note = ?, updated_at = ? WHERE id = ?", 'STOP GLOBAL : lot mis en pause', nowIso(), batchId);
+        log('STOP GLOBAL : lot mis en pause, aucune nouvelle vidéo');
+        break;
+      }
       const job = db.get("SELECT * FROM video_jobs WHERE batch_id = ? AND status IN ('queued', 'running', 'retry') ORDER BY position LIMIT 1", batchId);
       if (!job || (opts.maxJobs !== undefined && handled >= opts.maxJobs)) break;
       handled++;
@@ -158,10 +165,12 @@ async function runJob(db: Db, cfg: AppConfig, router: AiRouter, batch: any, req:
         const t0 = Date.now();
         const note = await fn();
         jobLog(db, job.id, `✓ ${name}${note ? ` — ${note}` : ''} (${Math.round((Date.now() - t0) / 1000)} s)`);
+        if (STEP_AGENT[name]) agentLog(db, STEP_AGENT[name], 'ok', {video: slideshowId, tache: job.id, note: note || null, secondes: Math.round((Date.now() - t0) / 1000)});
         return;
       } catch (e) {
         const transient = isTransient(e);
         jobLog(db, job.id, `✗ ${name} (essai ${attempt}) : ${(e as Error).message}`);
+        if (STEP_AGENT[name]) agentLog(db, STEP_AGENT[name], 'erreur', {video: slideshowId, tache: job.id, essai: attempt}, (e as Error).message);
         if (!transient || attempt >= 3) throw e;
         set({attempts: (db.get('SELECT attempts FROM video_jobs WHERE id = ?', job.id)?.attempts ?? 0) + 1, status: 'retry'});
         await sleep(2000 * 2 ** attempt);

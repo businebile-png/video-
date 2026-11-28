@@ -117,7 +117,12 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       const ids = pos.length ? pos : db.all("SELECT id FROM slideshows WHERE status = 'approved' OR (kind = 'video' AND status = 'draft') ORDER BY kind DESC, created_at").map((r) => r.id as string);
       const FORMAT: Record<string, VideoFormatId> = {histoire: 'storytelling', erreurs: 'business', etapes: 'educatif', liste: 'educatif', faits: 'faits', 'mythe-realite': 'business', 'avant-apres': 'motivation', definition: 'documentaire'};
       const results: unknown[] = [];
+      const {isStopped} = await import('../core/control.js');
       for (const id of ids) {
+        if (isStopped(db)) {
+          log('STOP GLOBAL : conversion arrêtée');
+          break;
+        }
         const t0 = Date.now();
         try {
           const row = db.get('SELECT * FROM slideshows WHERE id = ?', id);
@@ -249,7 +254,12 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
         )
         .map((r) => r.id as string);
       const results: unknown[] = [];
+      const {isStopped: stopped} = await import('../core/control.js');
       for (const src of sources.slice(0, max)) {
+        if (stopped(db)) {
+          log('STOP GLOBAL : adaptations arrêtées');
+          break;
+        }
         try {
           const a = adaptProject(db, cfg, src, to.id);
           const voice = a.revoice ? await stepVoiceCta(db, a.id) : 'voix reprise telle quelle';
@@ -441,11 +451,25 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       const {autoSchedule} = await import('../publish/scheduler.js');
       const {runDue} = await import('../publish/runner.js');
       const {ZernioPublisher, MetaPublisher} = await import('../publish/publishers.js');
-      const per = Number(flags['per-account'] ?? 1);
+      const {autopilot, isStopped, stopState} = await import('../core/control.js');
+      if (isStopped(db)) {
+        out({comptes: [], publication: {confiees: 0, publiees: 0, manuelles: 0, reportees: 0, echecs: 0}, creneaux: [], stop: stopState(db)});
+        return true;
+      }
+      const ap = autopilot(db);
+      const per = Number(flags['per-account'] ?? ap.videosPerDay);
       const report: unknown[] = [];
       for (const a of listAccounts(db)) {
         const vs = videoSettings(a);
         if (!a.active || !vs.enabled) continue;
+        if (!ap.enabled) {
+          report.push({compte: a.id, ignore: 'autopilote désactivé (autopilot:set --enabled true)'});
+          continue;
+        }
+        if (ap.accounts.length && !ap.accounts.includes(a.id)) {
+          report.push({compte: a.id, ignore: 'compte hors de l’autopilote'});
+          continue;
+        }
         if (!a.settings.autoPublish) {
           report.push({compte: a.id, ignore: 'publication automatique désactivée pour ce compte'});
           continue;

@@ -239,10 +239,12 @@ async function main() {
       return out(await writeSnapshot(db, cfg, (flags.out as string) ?? path.join(PATHS.exports, 'tableau-de-bord.html'), {artifact: !!flags.artifact}));
     }
     default: {
+      const {brainCommand, BRAIN_HELP} = await import('./brain/cli.js');
+      if (await brainCommand(cmd, pos, flags, db, cfg, out)) return;
       const {videoCommand} = await import('./video/cli.js');
       if (await videoCommand(cmd, pos, flags, db, cfg, out)) return;
       const {VIDEO_HELP} = await import('./video/cli.js');
-      out(HELP + VIDEO_HELP);
+      out(HELP + VIDEO_HELP + BRAIN_HELP);
       process.exitCode = 1;
     }
   }

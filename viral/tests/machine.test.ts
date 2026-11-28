@@ -73,3 +73,82 @@ describe('tests A/B', () => {
 });
 
 export const tmp = os.tmpdir();
+
+import {vi, afterEach} from 'vitest';
+import {setStop, isStopped, autopilot, setAutopilot} from '../src/core/control.js';
+import {stopAll, resumeAll, brainTick} from '../src/brain/brain.js';
+import {runDue} from '../src/publish/runner.js';
+import {createExperiment, evaluateExperiment} from '../src/experiments/ab.js';
+import {createProject} from '../src/video/produce.js';
+import {draftsForVideos} from '../src/video/script.js';
+import {classifyVideos} from '../src/experiments/tiers.js';
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('STOP GLOBAL et autopilote', () => {
+  it('suspend les posts Zernio à venir, bloque la file, puis les replanifie à la reprise', async () => {
+    const {db, cfg} = tmpDb();
+    const at = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const now = new Date().toISOString();
+    db.upsert('schedule', {id: 'z1', slideshow_id: 'ss_z1', account_id: 'tiktok-12eure21', platform: 'tiktok', provider: 'zernio', scheduled_for: at, status: 'queued_remote', provider_post_id: 'post-z1', attempts: 1, max_attempts: 3, created_at: now, updated_at: now});
+    db.upsert('schedule', {id: 'p1', slideshow_id: 'ss_p1', account_id: 'youtube-zzetu', platform: 'youtube', provider: 'zernio', scheduled_for: new Date(Date.now() + 3_600_000).toISOString(), status: 'planned', attempts: 0, max_attempts: 3, created_at: now, updated_at: now});
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: any) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      return new Response('{}', {status: 200});
+    });
+    const r = await stopAll(db, 'test');
+    expect(isStopped(db)).toBe(true);
+    expect(calls).toContain('DELETE https://zernio.com/api/v1/posts/post-z1');
+    expect(db.get('SELECT status, provider_post_id FROM schedule WHERE id = ?', 'z1')).toMatchObject({status: 'suspended', provider_post_id: null});
+    expect(r.suspendues.length).toBe(2);
+    const due = await runDue(db, cfg, {leadMinutes: 400 * 60});
+    expect(due.queued + due.published).toBe(0);
+    expect((await brainTick(db, cfg)).note).toMatch(/STOP/);
+    const back = resumeAll(db, cfg);
+    expect(isStopped(db)).toBe(false);
+    expect(back.replanifiees.length).toBe(2);
+    expect(db.get('SELECT status, scheduled_for FROM schedule WHERE id = ?', 'z1')).toMatchObject({status: 'planned', scheduled_for: at});
+  });
+  it('valide les réglages et ne prévoit la production que si l’autopilote est actif', async () => {
+    const {db, cfg} = tmpDb();
+    expect(autopilot(db).enabled).toBe(false);
+    expect(() => setAutopilot(db, {videosPerDay: 500})).toThrow();
+    let t = await brainTick(db, cfg, {dryRun: true});
+    expect(t.plan.some((p) => p.agent === 'script-writer')).toBe(false);
+    setAutopilot(db, {enabled: true, videosPerDay: 2});
+    t = await brainTick(db, cfg, {dryRun: true});
+    expect(t.plan.find((p) => p.agent === 'script-writer')?.tache).toMatch(/2 vidéo/);
+    setStop(db, false);
+  });
+});
+
+describe('variantes A/B', () => {
+  it('chaque variante ne change qu’un seul critère et reste un projet à produire', async () => {
+    const {db, cfg} = tmpDb();
+    const account = getAccount(db, 'tiktok-12eure21');
+    const {drafts} = await draftsForVideos(db, cfg, {account, format: 'educatif', duration: 30, quantity: 1, seed: 'ab-test', engine: 'composer'});
+    const base = createProject(db, cfg, drafts[0], {format: 'educatif', duration: 30, voice: 'claire', visuals: 'motion', seed: 'ab-test'});
+    await expect(createExperiment(db, cfg, base)).rejects.toThrow(/validée/);
+    db.run("UPDATE slideshows SET status = 'scheduled' WHERE id = ?", base);
+    const exp = await createExperiment(db, cfg, base, {dimensions: ['narration', 'montage', 'musique', 'cta']});
+    const baseSpec = JSON.parse(db.get('SELECT video_json FROM slideshows WHERE id = ?', base)!.video_json);
+    for (const v of exp.variants.filter((x) => x.slideshowId)) {
+      const row = db.get('SELECT status, parent_id, video_json FROM slideshows WHERE id = ?', v.slideshowId)!;
+      expect(row).toMatchObject({status: 'draft', parent_id: base});
+      const s = JSON.parse(row.video_json);
+      if (v.dimension === 'narration') expect(s.voice.id).not.toBe(baseSpec.voice.id);
+      if (v.dimension === 'montage') expect(s.template).not.toBe(baseSpec.template);
+      if (v.dimension === 'musique') expect(s.music.mood).not.toBe(baseSpec.music.mood);
+      if (v.dimension === 'cta') expect(s.script.cta).not.toBe(baseSpec.script.cta);
+      if (v.dimension !== 'montage') expect(s.template).toBe(baseSpec.template);
+      if (v.dimension !== 'narration') expect(s.voice.id).toBe(baseSpec.voice.id);
+      expect(s.script.hook).toBe(baseSpec.script.hook);
+    }
+    await expect(createExperiment(db, cfg, base)).rejects.toThrow(/déjà en cours/);
+    const ev = evaluateExperiment(db, exp.id);
+    expect(ev.gagnant).toBeNull();
+    expect(ev.raison).toMatch(/pas encore publiée/);
+    expect(classifyVideos(db)).toEqual([]);
+  });
+});

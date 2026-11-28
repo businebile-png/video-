@@ -17,10 +17,10 @@ npm run -s viral -- facts:verify > "$OUT/faits.json" 2>&1 || say "Faits : relect
 npm run -s viral -- publish:sync-remote > "$OUT/sync.json" 2>&1 || { say "Échec : Zernio injoignable."; ok=0; }
 npm run -s viral -- publish:guard-facts > "$OUT/garde.json" 2>&1 && grep -q '"video"' "$OUT/garde.json" && say "Faits changés sur systeme.io : vidéo(s) retirée(s) avant publication."
 if [ "$ok" = 1 ]; then
-  npm run -s viral -- factory:daily --per-account 1 > "$OUT/jour.json" 2> "$OUT/jour.log" || { say "Échec : production du jour (voir $OUT/jour.log)."; ok=0; }
+  # Un passage complet du cerveau central : statistiques, liens affiliés, tendances, classement et tests A/B,
+  # production (autopilote : comptes, quantités, budgets), contrôle, programmation et envoi.
+  npm run -s viral -- brain:run > "$OUT/jour.json" 2> "$OUT/jour.log" || { say "Échec : passage du cerveau central (voir $OUT/jour.log)."; ok=0; }
 fi
-npm run -s viral -- analytics:sync > "$OUT/stats.json" 2>&1 || true
-npm run -s viral -- learn > /dev/null 2>&1 || true
 npm run -s viral -- state:export > /dev/null 2>&1
 git add state/seed.db data/facts > /dev/null 2>&1
 if ! git diff --cached --quiet; then
@@ -29,14 +29,18 @@ fi
 if [ -s "$OUT/jour.json" ]; then
   node -e '
     const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    if (r.stop) { console.log("STOP GLOBAL actif : aucune tâche lancée (control:resume pour reprendre)."); process.exit(0); }
     const fmt = (iso) => new Date(iso).toLocaleString("fr-FR", {timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short"});
-    const made = r.comptes.filter((c) => c.lot).map((c) => `${c.compte} : ${c.faites} faite(s), ${c.echouees} échec(s)`).join(" ; ") || "aucune fabriquée aujourd’hui (raisons ci-dessous)";
-    const slots = r.creneaux.map((c) => `${fmt(c.creneau)} (${c.statut}${c.zernio ? ", Zernio " + c.zernio : ""}${c.erreur ? ", " + c.erreur : ""})`).join(" ; ") || "aucun nouveau créneau";
+    const prod = r.results.filter((x) => x && x.compte);
+    const made = prod.filter((x) => x.lot || x.variante).map((x) => x.lot ? `${x.compte} : ${x.faites} faite(s), ${x.echouees} échec(s)` : `${x.compte} : variante ${x.variante} ${x.ok ? "prête" : "refusée"}`).join(" ; ") || "aucune fabriquée aujourd’hui (raisons ci-dessous)";
+    const slots = (r.creneaux || []).map((c) => `${fmt(c.creneau)} (${c.statut}${c.distant ? ", " + c.distant : ""}${c.erreur ? ", " + c.erreur : ""})`).join(" ; ") || "aucun nouveau créneau";
+    const pub = r.results.find((x) => x && x.agent === "publishing");
+    const skipped = prod.filter((x) => x.ignore).map((x) => `${x.compte} (${x.ignore})`).join(" ; ");
+    const broken = r.results.filter((x) => x && x.agent && x.ok === false).map((x) => `${x.agent} : ${x.error}`);
     console.log(`Vidéos du jour : ${made}.`);
     console.log(`Programmées : ${slots}.`);
-    const skipped = r.comptes.filter((c) => c.ignore).map((c) => `${c.compte} (${c.ignore})`).join(" ; ");
-    console.log(`Zernio : ${r.publication.confiees} confiée(s), ${r.publication.echecs} échec(s)${skipped ? ". Ignorés : " + skipped : ""}.`);
-    if (r.comptes.some((c) => c.echouees > 0) || r.publication.echecs > 0) process.exit(3);
+    console.log(`Publication : ${pub?.result?.confiees ?? 0} confiée(s), ${pub?.result?.echecs ?? 0} échec(s)${skipped ? ". Ignorés : " + skipped : ""}${broken.length ? ". Agents en erreur : " + broken.join(" ; ") : ""}.`);
+    if (prod.some((x) => x.echouees > 0 || x.ok === false) || (pub?.result?.echecs ?? 0) > 0 || broken.length) process.exit(3);
   ' "$OUT/jour.json" || ok=0
 fi
 [ "$ok" = 1 ] && echo "RESULTAT=OK" || echo "RESULTAT=ECHEC"
