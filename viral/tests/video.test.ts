@@ -118,6 +118,11 @@ describe('scripts vidéo', () => {
     db.run("UPDATE slideshows SET template = 'business', video_json = json_set(video_json, '$.template', 'business') WHERE id = ?", src);
     const copy2 = adaptProject(db, cfg, src, 'youtube-zzetu');
     expect(db.get('SELECT template FROM slideshows WHERE id = ?', copy2.id)!.template).not.toBe('business');
+    // Nor the template of another copy of the same source.
+    const t2 = db.get('SELECT template FROM slideshows WHERE id = ?', copy2.id)!.template;
+    const copy3 = adaptProject(db, cfg, src, 'instagram-12eu125');
+    const t3 = db.get('SELECT template FROM slideshows WHERE id = ?', copy3.id)!.template;
+    expect([t2, 'business']).not.toContain(t3);
     // A source with an off-limits picture is not copied at all.
     db.upsert('media_assets', {id: 'ast_arme', kind: 'stock-video', provider: 'pixabay', source_id: '1', source_url: '', author: '', author_url: '', path: 'x.mp4', license: 'Pixabay', license_url: '', commercial_ok: 1, attribution: null, meta_json: JSON.stringify({tags: ['army', 'gun']}), cost_eur: 0, sha256: 'x', created_at: new Date().toISOString()});
     db.upsert('slideshow_assets', {slideshow_id: src, asset_id: 'ast_arme', role: 'plan 2'}, ['slideshow_id', 'asset_id', 'role']);
