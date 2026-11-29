@@ -85,7 +85,10 @@ export interface VideoCard {
   categories: Category[];
   reasons: Partial<Record<Category, string>>;
   scores: Record<ScoreName, Score>;
+  /** Global score: only when at least one real outcome (retention, engagement, conversion) is measured. */
   global: number | null;
+  /** Before any statistic: quality of the video from its checks and its script (never a performance figure). */
+  prePublication: number | null;
   confidence: number;
   missing: string[];
   cohorts: {compte: Cohort; duree: Cohort; plateforme: Cohort; periode: Cohort; categorie: Cohort};
@@ -418,7 +421,11 @@ export function classifyAll(db: Db, o: ClassifyOptions = {}): VideoCard[] {
     const measured = SCORE_NAMES.filter((k) => scores[k].basis === 'mesuré').length;
     const evidence = (num(r.views) ?? 0) / ((num(r.views) ?? 0) + 300);
     const confidence = Math.round(Math.min(1, (w / Object.values(WEIGHTS).reduce((a, b) => a + b, 0)) * (0.4 + 0.6 * evidence)) * 100) / 100;
-    const global = w > 0 ? r1(acc / w) : null;
+    // No global score without a real outcome: a video not yet seen gets a pre-publication quality note instead.
+    const outcome = (['retention', 'engagement', 'conversion'] as ScoreName[]).some((k) => scores[k].value !== null);
+    const global = w > 0 && outcome ? r1(acc / w) : null;
+    const prePublication = w > 0 && !outcome ? r1(acc / w) : null;
+    if (!outcome) missing.unshift('Score global : aucune statistique réelle encore (vues, rétention, clics) — seule la qualité avant publication est notée');
     // Categories.
     const cats: Category[] = [];
     const why: Partial<Record<Category, string>> = {};
@@ -485,6 +492,7 @@ export function classifyAll(db: Db, o: ClassifyOptions = {}): VideoCard[] {
       reasons: why,
       scores,
       global,
+      prePublication,
       confidence,
       missing,
       cohorts,

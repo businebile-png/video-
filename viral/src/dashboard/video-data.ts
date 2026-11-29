@@ -110,7 +110,7 @@ export function videoDetail(db: Db, id: string) {
     concept: c ? {titre: c.internalTitle, angle: c.angle, accroche: c.hookKind, promesse: c.promise, mecanismes: c.mechanisms, inspire_de: c.inspiredBy ?? null} : null,
     storyboard: spec.script?.storyboard ?? null,
     plans: (spec.production?.shots ?? []).map((s: any) => ({partie: s.beat, debut: s.start, fin: s.end, type: s.kind, animation: s.graphic ?? null, recherche: s.query ?? null, camera: s.camera, transition: s.transition})),
-    fiche: card ? {categories: card.categories, raisons: card.reasons, scores: card.scores, global: card.global, confiance: card.confidence, manquant: card.missing} : null,
+    fiche: card ? {categories: card.categories, raisons: card.reasons, scores: card.scores, global: card.global, avant_publication: card.prePublication ?? null, confiance: card.confidence, manquant: card.missing} : null,
     gagnante: {statut: r.winner_status ?? null, detail: parseJson(r.winner_json, null)},
     tests: db.all('SELECT e.id, e.status, e.winner, v.variant, v.dimension, v.description FROM experiment_variants v JOIN experiments e ON e.id = v.experiment_id WHERE v.slideshow_id = ? OR e.base_slideshow_id = ?', id, id),
     files,

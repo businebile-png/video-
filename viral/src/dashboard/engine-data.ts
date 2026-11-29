@@ -52,6 +52,7 @@ export function rankingsPage(db: Db, cfg: AppConfig) {
         clics: l?.clics ?? null,
         conversions: l && (l.ventes !== null || l.inscriptions !== null) ? (l.ventes ?? 0) + (l.inscriptions ?? 0) : null,
         score: c?.global ?? null,
+        qualite_avant_publication: c?.prePublication ?? null,
         confiance: c?.confidence ?? null,
         statut: s.winner_status ? `${s.winner_status} (${WINNER_LABEL[s.winner_status as keyof typeof WINNER_LABEL] ?? ''})` : s.status,
         categories: c?.categories ?? [],

@@ -119,7 +119,23 @@ npm run viral -- alerts · alerts:ack all
 Tableau de bord : pages **Moteur viral**, **Classements** (général, commercial, créatif) et **Bibliothèque des
 gagnantes** (lecteur, script, storyboard, statistiques, historique, variantes, tests).
 
-## 8. Ce qui n'est pas opérationnel (et pourquoi)
+## 8. Test réel de bout en bout (29/11/2026)
+
+| Étape | Résultat |
+|---|---|
+| Référence analysée | TikTok public de la niche (tunnel de vente, 40,6 s, 7 673 vues, 215 commentaires, 386 enregistrements, 22 interactions pondérées pour 100 vues) lu par Firecrawl / ScrapeCreators, jamais téléchargé ; catégories C (fort engagement) et G (à reproduire) ; mécanismes : promesse de tutoriel, appel à commenter, voix dès la première image |
+| 3 concepts originaux | Automatisation · méthode · démonstration visuelle (mécanismes de la référence, autre sujet) ; Liste e-mail · erreurs · question ; Plan gratuit · faits vérifiés · information surprenante |
+| 3 vidéos MP4 | 35,1 s, 29,8 s et 33,0 s ; 1080×1920, 30 images/s, H.264 / AAC, -14 LUFS ; 14 à 15 plans (4,2 à 4,7 par 10 s), 69 à 71 % de vidéo filmée, 14 à 17 % d'animation, 12 à 16 % de démonstration du produit, plan le plus long 5,1 s ; voix Estelle, musique originale, effets |
+| Contrôle qualité | réussi : 96, 96 et 100 sur 100 (composition en 7 temps, mouvement, sous-titres à 100 %, synchronisation, droits, mention « Publicité ») |
+| Classement | qualité avant publication 92 à 99 ; aucun score global ni catégorie de performance tant qu'aucune statistique réelle n'existe |
+| Publication préparée | vidéos approuvées, légendes prêtes et validées par Zernio (texte), prochain créneau libre sur TikTok le 19/12/2026 (calendrier plein jusque-là) ; rien n'a été publié pendant le test |
+| Intégrations | Zernio : 2 comptes sains (TikTok, YouTube) ; Metricool : marque connectée (Instagram, Threads, TikTok, YouTube) ; Pixabay et 20 voix locales opérationnels |
+| Suivi commercial | un lien suivi par vidéo (`sub=v-…`), lignes commerciales créées, « aucune donnée » tant que l'export du tableau de bord affilié n'est pas importé |
+
+Une première version de la troisième vidéo répétait trois fois le même fait et disait « 0 euros » : elle a été refusée
+(jamais publiée) et refaite après correction du générateur.
+
+## 9. Ce qui n'est pas opérationnel (et pourquoi)
 
 | Élément | État | Raison |
 |---|---|---|
