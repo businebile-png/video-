@@ -6,6 +6,7 @@ import {nowIso, parseJson} from '../core/util.js';
 import {assetsOf} from './media.js';
 import type {VideoScript, VideoSpec} from './types.js';
 import {topicLabel} from '../generate/library.js';
+import {unsafeTags} from './stock.js';
 
 /**
  * Publication profiles (TikTok, Instagram Reels, YouTube Shorts, Threads) and per-platform adaptation:
@@ -81,6 +82,9 @@ export function adaptProject(db: Db, cfg: AppConfig, sourceId: string, targetAcc
   if (!src || src.kind !== 'video') throw new Error(`Vidéo inconnue : ${sourceId}`);
   const rights = rightsCheck(db, sourceId);
   if (!rights.ok) throw new Error(`Adaptation refusée, droits insuffisants : ${rights.problems.join(' ; ')}`);
+  // A source showing an off-limits picture is not copied (the copy would fail its check after a full edit).
+  const offLimits = assetsOf(db, sourceId).filter((a) => String(a.kind).startsWith('stock') && unsafeTags(a.meta?.tags ?? []));
+  if (offLimits.length) throw new Error(`Adaptation refusée : ${offLimits.map((a) => a.role).join(', ')} hors charte publicitaire dans la vidéo d’origine`);
   const target = getAccount(db, targetAccountId);
   if (target.id === src.account_id) throw new Error('Même compte : utilisez une nouvelle vidéo, pas une copie.');
   const spec = parseJson<VideoSpec>(src.video_json, null as any);
