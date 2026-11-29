@@ -12,7 +12,7 @@ import {readWav, writeWav, envelope} from '../src/video/wav.js';
 import {checkTrack} from '../src/video/music-library.js';
 import {formatDef, VIDEO_FORMATS, wordBudget} from '../src/video/formats.js';
 import {mixAudio} from '../src/video/render.js';
-import {moovBeforeMdat, frameHash, hamming} from '../src/video/qc.js';
+import {moovBeforeMdat, frameHash, hamming, rawLabels} from '../src/video/qc.js';
 import {planBatch} from '../src/video/factory.js';
 import {composeBatch} from '../src/generate/composer.js';
 import {getAccount} from '../src/core/accounts.js';
@@ -113,6 +113,10 @@ describe('scripts vidéo', () => {
     expect(spec.script.topicLabel).toBe('Plan gratuit de Systeme.io');
     expect(spec.script.scenes.find((x: any) => x.role === 'hook').text.label).toBe('Plan gratuit de Systeme.io');
     expect(JSON.stringify(spec.script.scenes)).not.toContain('"systeme-io-gratuit"');
+    // The video check refuses a raw id on screen, and accepts readable labels.
+    expect(rawLabels(script)).toEqual(['systeme-io-gratuit']);
+    expect(rawLabels(spec.script)).toEqual([]);
+    expect(rawLabels({scenes: [{text: {label: 'Liste e-mail'}}, {text: {label: 'Publicité'}}, {text: {}}]})).toEqual([]);
   });
   it('13 formats, chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
     expect(Object.keys(VIDEO_FORMATS).length).toBe(13);

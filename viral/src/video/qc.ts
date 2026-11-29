@@ -22,6 +22,11 @@ import type {Caption} from './timeline.js';
  * Errors keep the video out of the publication queue; warnings go to the human reviewer.
  */
 
+/** On-screen labels that are a raw id (e.g. systeme-io-gratuit) instead of a readable title. */
+export function rawLabels(script: {scenes: Array<{text: {label?: string}}>}): string[] {
+  return script.scenes.map((s) => s.text.label ?? '').filter((l) => /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(l));
+}
+
 export const VIDEO_CHECKS = ['fichier', 'duree', 'format', 'sous-titres', 'synchro', 'son', 'image', 'droits', 'script', 'doublons', 'mention'] as const;
 type Check = (typeof VIDEO_CHECKS)[number];
 
@@ -211,6 +216,7 @@ export function runVideoQc(db: Db, cfg: AppConfig, id: string, aspect?: string):
   const spell = spellCheck(narration);
   if (spell.length) warn('script', `orthographe à relire dans la narration : ${spell.slice(0, 5).map((s) => s.word).join(', ')}`);
   for (const n of prod.notes ?? []) if (/repli|sans voix|aucune voix|plus courte/i.test(n)) warn('script', n);
+  for (const l of rawLabels(spec.script)) err('script', `badge « ${l} » : identifiant technique affiché au lieu d’un titre`);
   // Duplicates: other videos of the same account (narration and pictures).
   const hashes = [0.15, 0.35, 0.55, 0.75, 0.92].map((k) => frameHash(file, duration * k)).filter(Boolean) as string[];
   db.run('UPDATE videos SET frame_hashes = ? WHERE id = ?', JSON.stringify(hashes), vid.id);
