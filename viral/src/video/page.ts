@@ -260,7 +260,9 @@ window.__video = (tl, opt) => {
       const important = C.emphasis !== false && (emph.has(norm(w.text)) || /\d/.test(w.text) || /^systeme/i.test(w.text));
       if (important) s.classList.add('em');
       if (C.animation === 'machine') s.animate([{opacity: 0}, {opacity: 1}], {delay: Math.max(0, w.start) * 1000, duration: 60, fill: 'both'});
-      if (opt.style !== 'documentaire' && opt.style !== 'cinematique') anim(s, [{color: important ? opt.capHi : opt.capBase, transform: 'scale(1)'}, {color: opt.capHi, transform: 'scale(1.07)', offset: 0.25}, {color: opt.capHi, transform: 'scale(1.03)'}], w.start, Math.max(0.12, w.end - w.start), 'ease-out', {fill: 'none'});
+      // The spoken word grows by at most a fixed share of a letter on each side: a long word never covers the space before it.
+      const nch = Math.max(1, String(w.text || '').length), capPeak = 1 + Math.min(0.07, 0.25 / nch), capHold = 1 + Math.min(0.03, 0.1 / nch);
+      if (opt.style !== 'documentaire' && opt.style !== 'cinematique') anim(s, [{color: important ? opt.capHi : opt.capBase, transform: 'scale(1)'}, {color: opt.capHi, transform: 'scale(' + capPeak + ')', offset: 0.25}, {color: opt.capHi, transform: 'scale(' + capHold + ')'}], w.start, Math.max(0.12, w.end - w.start), 'ease-out', {fill: 'none'});
     });
   });
   // HUD: the advertising mention, the handle and a progress bar for the whole video.

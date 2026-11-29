@@ -14,6 +14,8 @@ import {hasCredit, profileFor, rightsCheck} from './platforms.js';
 import {ffprobe} from './render.js';
 import {spokenTokens} from './voice.js';
 import type {Caption} from './timeline.js';
+import {unsafeTags} from './stock.js';
+import {assetsOf} from './media.js';
 
 /**
  * A video is finished only when every check below passes on the real file: container and codecs, duration,
@@ -206,6 +208,7 @@ export function runVideoQc(db: Db, cfg: AppConfig, id: string, aspect?: string):
     if (vv.kind !== 'motion' && !vv.assetId) err('droits', `plan ${i + 1} sans licence enregistrée`);
   });
   measures.credits = rights.credits.join(' · ') || null;
+  for (const a of assetsOf(db, id)) if (String(a.kind).startsWith('stock') && unsafeTags(a.meta?.tags ?? [])) err('image', `${a.role} hors charte publicitaire (${a.provider} ${a.source_id} : ${(a.meta?.tags ?? []).slice(0, 6).join(', ')})`);
   if (rights.credits.length && !hasCredit(String(row.caption ?? ''))) err('droits', 'crédit obligatoire (CC BY 4.0) absent de la description');
   // Script: content checks of the carousel engine + the narration itself.
   const content = runQc(db, cfg, id);

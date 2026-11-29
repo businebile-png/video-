@@ -20,6 +20,7 @@ import {findForbidden} from '../src/qc/rules.js';
 import {tmpDb} from './helpers.js';
 import {topicLabel} from '../src/generate/library.js';
 import {adaptProject} from '../src/video/platforms.js';
+import {pickClip, unsafeTags, type StockClip} from '../src/video/stock.js';
 import {generate} from '../src/generate/generate.js';
 import {AiRouter} from '../src/ai/router.js';
 import type {WordTiming} from '../src/video/types.js';
@@ -117,6 +118,14 @@ describe('scripts vidéo', () => {
     expect(rawLabels(script)).toEqual(['systeme-io-gratuit']);
     expect(rawLabels(spec.script)).toEqual([]);
     expect(rawLabels({scenes: [{text: {label: 'Liste e-mail'}}, {text: {label: 'Publicité'}}, {text: {}}]})).toEqual([]);
+  });
+  it('écartent les plans hors charte (armes, armée, symboles religieux…), même mieux classés', () => {
+    expect(unsafeTags(['army', 'camouflage', 'machine gun', 'technology', 'gear'])).toBe(true);
+    expect(unsafeTags(['cross', 'religious symbol', 'clouds'])).toBe(true);
+    expect(unsafeTags(['laptop', 'office', 'deadline', 'workflow'])).toBe(false);
+    const clip = (id: string, tags: string[], width = 1080, height = 1920): StockClip => ({provider: 'pixabay', id, pageUrl: '', author: '', authorUrl: '', tags, duration: 15, width, height, url: ''} as StockClip);
+    const chosen = pickClip([clip('arme', ['gears', 'technology', 'army', 'gun']), clip('ok', ['gears', 'technology', 'machine'], 1920, 1080)], {minSeconds: 4, aspect: '9:16', noPeople: false, avoid: new Set(), rand: () => 0.5, query: 'gears technology'});
+    expect(chosen?.id).toBe('ok');
   });
   it('13 formats, chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
     expect(Object.keys(VIDEO_FORMATS).length).toBe(13);

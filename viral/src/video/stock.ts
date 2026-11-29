@@ -28,6 +28,10 @@ export interface StockClip {
 }
 
 const PEOPLE = /\b(person|people|woman|women|man|men|girl|boy|child|children|face|portrait|selfie|model|businessman|businesswoman|couple|family|human|lady|guy|student|worker|friends|team)\b/i;
+// Scenes off-limits in an advertising video: weapons, armed forces, violence, crime, religious or political symbols,
+// adult content, drugs, alcohol, death. Tags only: a clip without tags is judged on its search words.
+const UNSAFE = /\b(army|armed|military|soldiers?|troops?|war|warfare|weapons?|guns?|rifles?|pistols?|machine ?guns?|turrets?|tanks?|camouflage|missiles?|bombs?|explosions?|grenades?|ammunition|bullets?|battles?|battlefield|combat|fight\w*|violen\w*|police|prison|jail|blood\w*|knife|knives|swords?|hunt\w*|crime|criminal|terror\w*|riot|protest\w*|smok\w*|cigarettes?|drugs?|syringe|alcohol|beer|wine|whiske?y|vodka|nude|naked|bikini|sexy|lingerie|death|dead|funeral|cemetery|graves?|skull|accident|injur\w*|religio\w*|christian\w*|cross|crucifix|church|mosque|temple|bible|quran|prayer|praying|flags?|politic\w*)\b/i;
+export const unsafeTags = (tags: string[]) => UNSAFE.test(tags.join(' '));
 const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghini|ferrari|yacht|jet|villa|watch|rolex|banknote|coins?)\b/i;
 
 function cacheFile(provider: string, params: Record<string, string>): string {
@@ -114,7 +118,7 @@ async function searchPexels(db: Db, query: string, key: string, opts: {perPage?:
     .map((v: any): StockClip | null => {
       const f = (v.video_files ?? []).filter((x: any) => x.file_type === 'video/mp4' && x.width && x.height).sort((a: any, b: any) => Math.abs(a.height - 1920) - Math.abs(b.height - 1920))[0];
       if (!f) return null;
-      return {provider: 'pexels', id: String(v.id), pageUrl: v.url, author: v.user?.name ?? '', authorUrl: v.user?.url ?? '', tags: [], duration: v.duration, width: f.width, height: f.height, url: f.link, bytes: 0};
+      return {provider: 'pexels', id: String(v.id), pageUrl: v.url, author: v.user?.name ?? '', authorUrl: v.user?.url ?? '', tags: String(v.url ?? '').split('/').filter(Boolean).pop()?.replace(/-?\d+$/, '').split('-').filter((w: string) => w.length > 2) ?? [], duration: v.duration, width: f.width, height: f.height, url: f.link, bytes: 0};
     })
     .filter(Boolean) as StockClip[];
 }
@@ -128,6 +132,7 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
     .filter((c) => !words.length || !c.tags.length || relevance(c) >= 0.5)
     .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
+    .filter((c) => !UNSAFE.test(c.tags.join(' ')))
     .filter((c) => !(opts.noPeople && PEOPLE.test(c.tags.join(' '))))
     .map((c) => {
       const vertical = c.height > c.width;

@@ -161,6 +161,7 @@ export async function stepVisuals(db: Db, cfg: AppConfig, id: string): Promise<s
   const prod = spec.production!;
   const scenes = spec.script.scenes;
   const rand = rng(id + ':visuals');
+  db.run("DELETE FROM slideshow_assets WHERE slideshow_id = ? AND role LIKE 'plan %'", id);
   const recent = new Set(
     db
       .all(

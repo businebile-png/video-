@@ -49,11 +49,11 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
     spec.template = template;
     db.run('UPDATE slideshows SET video_json = ?, template = ?, updated_at = ? WHERE id = ?', JSON.stringify(spec), template, new Date().toISOString(), id);
   };
-  const produce = async (id: string) => {
+  const produce = async (id: string, from: 'voix' | 'visuels' | 'montage' = 'voix') => {
     const steps: Record<string, unknown> = {};
-    steps.voix = await stepVoice(db, id);
-    steps.visuels = await stepVisuals(db, cfg, id);
-    steps.musique = stepMusic(db, id);
+    if (from === 'voix') steps.voix = await stepVoice(db, id);
+    if (from !== 'montage') steps.visuels = await stepVisuals(db, cfg, id);
+    if (from === 'voix') steps.musique = stepMusic(db, id);
     const r = await stepRender(db, cfg, id, {fps: flags.fps ? Number(flags.fps) : undefined, workers: flags.workers ? Number(flags.workers) : undefined, draft: !!flags.draft, onProgress: (d, t) => d % 150 === 0 && log(`  rendu ${d}/${t}`)});
     steps.montage = {fichier: r.file, duree: r.duration, images: r.frames, secondes: Math.round(r.ms / 1000), lufs: r.lufs};
     const q = runVideoQc(db, cfg, id);
@@ -353,18 +353,22 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
         try {
           const row = db.get('SELECT * FROM slideshows WHERE id = ?', id);
           if (!row || row.kind !== 'video') throw new Error('vidéo inconnue');
+          // --keep-voice: same script and voice, pictures chosen again. --render-only: everything kept, edited again.
+          const from = flags['render-only'] ? 'montage' : flags['keep-voice'] ? 'visuels' : 'voix';
           const slides = parseJson<Slide[]>(row.slides_json, []);
-          if (!slides.length) throw new Error('pas de contenu source (slides) pour réécrire le script');
+          if (from === 'voix' && !slides.length) throw new Error('pas de contenu source (slides) pour réécrire le script');
           const old = parseJson<any>(row.video_json, {});
           const account = getAccount(db, row.account_id);
           const sched = db.get("SELECT * FROM schedule WHERE slideshow_id = ? AND status IN ('planned', 'queued_remote', 'deferred') ORDER BY scheduled_for LIMIT 1", id);
           if (sched && Date.parse(sched.scheduled_for) < Date.now() + 45 * 60_000) throw new Error('publication dans moins de 45 minutes : laissée telle quelle');
           oldStillOut = !!sched && sched.status === 'queued_remote';
-          const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: topicLabel(cfg, row.topic), structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
           db.run("UPDATE slideshows SET status = 'draft', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
-          createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: (flags.voice as string) ?? videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:redo`}, id);
-          keepLook(id, old.template ?? row.template);
-          const steps = await produce(id);
+          if (from === 'voix') {
+            const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: topicLabel(cfg, row.topic), structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
+            createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: (flags.voice as string) ?? videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:redo`}, id);
+            keepLook(id, old.template ?? row.template);
+          }
+          const steps = await produce(id, from);
           if (!(steps.controle as any).ok) throw new Error(`contrôle qualité : ${(steps.controle as any).erreurs.map((e: any) => e.message).join(' ; ')}`);
           let planned: unknown = null;
           if (sched && flags['no-replace']) {
