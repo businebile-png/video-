@@ -169,10 +169,11 @@ describe('scripts vidéo', () => {
     expect(joinSentence('Et toi ?', 'Dis en commentaire ce qui te bloque le plus.')).toBe('Et toi ? Dis en commentaire ce qui te bloque le plus.');
     expect(joinSentence('Abonne-toi', undefined)).toBe('Abonne-toi.');
   });
-  it('13 formats, chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
-    expect(Object.keys(VIDEO_FORMATS).length).toBe(13);
+  it('14 formats (13 anciens + le moteur cinéma), chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
+    expect(Object.keys(VIDEO_FORMATS).length).toBe(14);
     for (const f of Object.values(VIDEO_FORMATS)) {
-      expect(f.transitions.length).toBeGreaterThan(0);
+      // The cinema engine chooses a transition for every shot (cinema.ts), not from a fixed list.
+      if (f.id !== 'cinema') expect(f.transitions.length).toBeGreaterThan(0);
       expect(MUSIC_CATEGORIES[f.music]).toBeDefined();
       expect(formatDef(f.id).template).toBeTruthy();
     }
@@ -241,12 +242,14 @@ describe('mixage et contrôle du fichier', () => {
 });
 
 describe('usine', () => {
-  it('planifie un lot varié dans les formats et durées autorisés du compte', () => {
+  it('planifie un lot : moteur cinéma par défaut, anciens formats seulement sur demande explicite', () => {
     const {db} = tmpDb();
     const plan = planBatch(db, {accountId: 'tiktok-12eure21', quantity: 20, durations: [30, 45]});
     expect(plan.length).toBe(20);
-    expect(new Set(plan.map((p) => p.format)).size).toBeGreaterThan(3);
+    expect(new Set(plan.map((p) => p.format))).toEqual(new Set(['cinema']));
     for (const p of plan) expect(formatDef(p.format).durations).toContain(p.duration);
+    const old = planBatch(db, {accountId: 'tiktok-12eure21', quantity: 20, durations: [30, 45], formats: ['educatif', 'top5', 'business', 'faits']});
+    expect(new Set(old.map((p) => p.format)).size).toBeGreaterThan(2);
   });
   it('construit une frise : scènes sur la narration, coupes sur le rythme, sous-titres dans la vidéo', () => {
     const scenes = scriptFromDraft(

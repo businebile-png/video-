@@ -1,5 +1,6 @@
 import type {Db} from '../core/db.js';
 import {nowIso} from '../core/util.js';
+import {raiseAlert} from '../core/alerts.js';
 
 /**
  * The twelve agents of the machine. Each one has a defined role and writes what it did in the shared journal
@@ -53,6 +54,7 @@ export function agentLog(db: Db, agent: AgentId, status: 'ok' | 'erreur' | 'igno
   } catch {
     // An older database without the journal: production goes on without it.
   }
+  if (status === 'erreur') raiseAlert(db, {level: 'erreur', source: agent, message: error ?? 'erreur sans message', ref: (summary as any)?.video ?? null, data: summary});
 }
 
 /** Runs one agent's task and records it (never throws: a failing agent is reported, the others go on). */

@@ -8,7 +8,8 @@ import {getAccount, videoSettings} from '../core/accounts.js';
 import {id as newId, nowIso, parseJson, rng, sleep} from '../core/util.js';
 import {choose} from '../analytics/learn.js';
 import {AiRouter} from '../ai/router.js';
-import {VIDEO_FORMATS, formatDef} from './formats.js';
+import {NEW_VIDEO_FORMATS, VIDEO_FORMATS, formatDef} from './formats.js';
+import {createCinemaProject, pickConcepts} from './concepts.js';
 import {isTransient} from './media.js';
 import {createProject, stepMusic, stepRender, stepVisuals, stepVoice} from './produce.js';
 import {runVideoQc} from './qc.js';
@@ -41,13 +42,18 @@ export interface BatchRequest {
   budgetEur?: number;
   topic?: string;
   draft?: boolean;
+  /** Winners whose mechanisms the new concepts reuse (cinema engine). */
+  inspiredBy?: Array<{id: string; hookKind?: string; angle?: string; topic?: string}>;
+  /** Edit pace of the cinema engine. */
+  pace?: 'calme' | 'normal' | 'dynamique';
 }
 
 /** Plan of a batch: which format and duration each video gets (learned preferences + exploration). */
 export function planBatch(db: Db, req: BatchRequest): Array<{format: VideoFormatId; duration: DurationTarget}> {
   const account = getAccount(db, req.accountId);
   const vs = videoSettings(account);
-  const allowed = (req.formats?.length ? req.formats : vs.formats.length ? (vs.formats as VideoFormatId[]) : (Object.keys(VIDEO_FORMATS) as VideoFormatId[])).filter((f) => VIDEO_FORMATS[f]);
+  // New videos use the 7-part cinema engine unless a format is explicitly asked for.
+  const allowed = (req.formats?.length ? req.formats : vs.formats.length ? (vs.formats as VideoFormatId[]) : ([...NEW_VIDEO_FORMATS] as VideoFormatId[])).filter((f) => VIDEO_FORMATS[f]);
   const rand = rng(`${req.accountId}:${Date.now()}`);
   const out: Array<{format: VideoFormatId; duration: DurationTarget}> = [];
   const counts = new Map<string, number>();
@@ -184,6 +190,14 @@ async function runJob(db: Db, cfg: AppConfig, router: AiRouter, batch: any, req:
     await step('script', 0.05, async () => {
       if (slideshowId) return 'déjà écrit';
       const account = getAccount(db, req.accountId);
+      if (p.format === 'cinema') {
+        // Composition in 7 parts: a concept this account never made (winners' mechanisms first when given).
+        const [pick] = pickConcepts(db, req.accountId, {quantity: 1, duration: p.duration, seed: job.id, topics: req.topic ? [req.topic] : undefined, inspiredBy: req.inspiredBy});
+        if (!pick) throw new Error('plus aucun concept inédit pour ce compte dans la bibliothèque vérifiée (aucune répétition autorisée)');
+        slideshowId = createCinemaProject(db, cfg, req.accountId, pick.concept, {duration: p.duration, seed: job.id, voice: req.voice, pace: req.pace});
+        set({slideshow_id: slideshowId});
+        return `${pick.concept.hook} — ${pick.reason}`;
+      }
       const got = await draftsForVideos(db, cfg, {account, format: p.format, duration: p.duration, quantity: 1, seed: `${job.id}`, topic: req.topic, engine: req.engine}, router);
       const d = got.drafts[0];
       if (!d) throw new Error(`plus de contenu vérifié inédit pour le format ${formatDef(p.format).label} sur ce compte (aucune répétition autorisée)`);

@@ -16,6 +16,9 @@ import {spokenTokens} from './voice.js';
 import type {Caption} from './timeline.js';
 import {unsafeTags} from './stock.js';
 import {assetsOf} from './media.js';
+import {checkComposition} from './narrative.js';
+import {autopilot} from '../core/control.js';
+import {motionReport} from './cinema.js';
 
 /**
  * A video is finished only when every check below passes on the real file: container and codecs, duration,
@@ -29,7 +32,7 @@ export function rawLabels(script: {scenes: Array<{text: {label?: string}}>}): st
   return script.scenes.map((s) => s.text.label ?? '').filter((l) => /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(l));
 }
 
-export const VIDEO_CHECKS = ['fichier', 'duree', 'format', 'sous-titres', 'synchro', 'son', 'image', 'droits', 'script', 'doublons', 'mention'] as const;
+export const VIDEO_CHECKS = ['fichier', 'duree', 'format', 'sous-titres', 'synchro', 'son', 'image', 'droits', 'script', 'composition', 'mouvement', 'doublons', 'mention'] as const;
 type Check = (typeof VIDEO_CHECKS)[number];
 
 export interface VideoQcReport {
@@ -220,6 +223,28 @@ export function runVideoQc(db: Db, cfg: AppConfig, id: string, aspect?: string):
   if (spell.length) warn('script', `orthographe à relire dans la narration : ${spell.slice(0, 5).map((s) => s.word).join(', ')}`);
   for (const n of prod.notes ?? []) if (/repli|sans voix|aucune voix|plus courte/i.test(n)) warn('script', n);
   for (const l of rawLabels(spec.script)) err('script', `badge « ${l} » : identifiant technique affiché au lieu d’un titre`);
+  // Composition in 7 parts and real motion (cinema engine). A video made only of still pictures is refused.
+  if (spec.format === 'cinema') {
+    for (const p of checkComposition(spec.script as any)) err('composition', p);
+    const shots: Array<{kind: string; start: number; end: number}> = tl?.shots ?? spec.production?.shots ?? [];
+    const m = motionReport(shots as any, duration);
+    Object.assign(measures, m);
+    if (!shots.length) err('mouvement', 'aucun plan monté');
+    else {
+      if (m.part_video + m.part_animation < 60) err('mouvement', `${m.part_video + m.part_animation} % du temps en vidéo ou en animation (60 % au moins)`);
+      if (m.part_video < 35) warn('mouvement', `seulement ${m.part_video} % de plans vidéo filmés`);
+      if (m.part_capture > 25) err('mouvement', `capture produit à l’écran ${m.part_capture} % du temps (25 % au plus)`);
+      if (m.plans_par_10s < 2) warn('mouvement', `${m.plans_par_10s} plans par 10 s (au moins 2 conseillés)`);
+      if (m.plan_le_plus_long > 6.5) warn('mouvement', `un plan dure ${m.plan_le_plus_long} s`);
+    }
+    const hook = tl?.scenes?.[0];
+    if (hook && hook.end > 4.5) warn('composition', `accroche de ${hook.end.toFixed(1)} s (0 à 3 s conseillées)`);
+  } else {
+    checks.composition = 'non vérifié';
+    const kinds = (prod.visuals ?? []).map((v) => v.kind);
+    if (kinds.length && kinds.every((k) => k === 'image')) err('mouvement', 'vidéo composée uniquement d’images fixes : interdit');
+    else checks.mouvement = 'non vérifié';
+  }
   // Duplicates: other videos of the same account (narration and pictures).
   const hashes = [0.15, 0.35, 0.55, 0.75, 0.92].map((k) => frameHash(file, duration * k)).filter(Boolean) as string[];
   db.run('UPDATE videos SET frame_hashes = ? WHERE id = ?', JSON.stringify(hashes), vid.id);
@@ -230,11 +255,16 @@ export function runVideoQc(db: Db, cfg: AppConfig, id: string, aspect?: string):
     account.id,
     id,
   );
+  // Videos of the same A/B test share their narration on purpose (one variable changed at a time): a warning, not a refusal.
+  const testOf = (sid: string) => db.all<{e: string}>('SELECT experiment_id AS e FROM experiment_variants WHERE slideshow_id = ?', sid).map((r) => r.e);
+  const myTests = new Set(testOf(id));
   for (const o of others) {
     const os = parseJson<any>(o.video_json, null);
     if (!os) continue;
     const sim = jaccard(mine, shingles(os.script.scenes.map((s: any) => s.narration || s.text?.title || '').join(' '), 4));
-    if (sim >= 0.6 && o.created_at <= row.created_at) err('doublons', `narration identique à ${Math.round(sim * 100)} % à la vidéo ${o.id} du même compte`);
+    const sibling = myTests.size > 0 && testOf(o.id).some((e) => myTests.has(e));
+    if (sim >= 0.6 && sibling) warn('doublons', `variante du même test A/B que ${o.id} (${Math.round(sim * 100)} % de narration commune, une seule variable changée)`);
+    else if (sim >= 0.6 && o.created_at <= row.created_at) err('doublons', `narration identique à ${Math.round(sim * 100)} % à la vidéo ${o.id} du même compte`);
     const oh = parseJson<string[]>(o.frame_hashes, []);
     if (oh.length === hashes.length && hashes.length) {
       const d = hashes.reduce((acc, h, k) => acc + hamming(h, oh[k]), 0) / hashes.length;
@@ -251,7 +281,14 @@ export function runVideoQc(db: Db, cfg: AppConfig, id: string, aspect?: string):
     const score = Math.max(0, 100 - errors.length * 20 - warnings.length * 4);
     const report: VideoQcReport = {ok: errors.length === 0, score, checks, errors, warnings, measures, at: nowIso()};
     if (vid) db.run('UPDATE videos SET qc_status = ?, qc_json = ? WHERE id = ?', report.ok ? 'ok' : 'failed', JSON.stringify(report), vid.id);
-    const next = !report.ok ? 'qc_failed' : account.settings.requireApproval ? 'awaiting_approval' : 'approved';
+    // Manual validation: per account, or for every new video when the autopilot asks for it.
+    let globalValidation = false;
+    try {
+      globalValidation = autopilot(db).requireValidation;
+    } catch {
+      globalValidation = false;
+    }
+    const next = !report.ok ? 'qc_failed' : account.settings.requireApproval || globalValidation ? 'awaiting_approval' : 'approved';
     const keep = ['scheduled', 'published', 'publishing', 'rejected'].includes(row.status);
     const prev = parseJson<any>(row.qc_json, {});
     db.run('UPDATE slideshows SET qc_json = ?, qc_score = ?, status = ?, updated_at = ? WHERE id = ?', JSON.stringify({...prev, video: report}), score, keep && report.ok ? row.status : next, nowIso(), id);

@@ -72,6 +72,32 @@ export function checkSlot(db: Db, cfg: AppConfig, account: Account, at: Date, ex
   return {ok: true};
 }
 
+/**
+ * A/B tests: the videos of one test (base and variants) go out at least 48 h apart on the account, so variants
+ * are never published in a burst and each one is measured on its own.
+ */
+export function checkExperimentSpacing(db: Db, slideshowId: string, at: Date, excludeId?: string, hours = 48): SlotCheck {
+  try {
+    const mates = db.all<{id: string}>(
+      'SELECT DISTINCT v2.slideshow_id AS id FROM experiment_variants v1 JOIN experiment_variants v2 ON v2.experiment_id = v1.experiment_id WHERE v1.slideshow_id = ? AND v2.slideshow_id IS NOT NULL AND v2.slideshow_id != ?',
+      slideshowId,
+      slideshowId,
+    );
+    if (!mates.length) return {ok: true};
+    const span = hours * 3_600_000;
+    const close = db.get<{n: number}>(
+      `SELECT COUNT(*) AS n FROM schedule WHERE slideshow_id IN (${mates.map(() => '?').join(',')}) AND status IN ${ACTIVE} AND scheduled_for > ? AND scheduled_for < ? AND id != ?`,
+      ...mates.map((m) => m.id),
+      new Date(at.getTime() - span).toISOString(),
+      new Date(at.getTime() + span).toISOString(),
+      excludeId ?? '',
+    )!.n;
+    return close ? {ok: false, reason: `une autre version du même test A/B est programmée à moins de ${hours} h`} : {ok: true};
+  } catch {
+    return {ok: true};
+  }
+}
+
 /** Candidate times for one day: preferred times first (learned order), then every half hour of the window. */
 function candidateTimes(db: Db, account: Account, rand: () => number): string[] {
   const [w0, w1] = account.limits.window.map(toMinutes);
@@ -148,7 +174,9 @@ export function autoSchedule(db: Db, cfg: AppConfig, opts: {accountId?: string; 
     const approved = db.all(`SELECT id FROM slideshows WHERE account_id = ? AND status = 'approved' AND kind IN (${kinds.join(', ')}) ORDER BY COALESCE(predicted, 50) DESC, qc_score DESC, created_at`, account.id);
     for (const s of approved) {
       if (opts.max && out.length >= opts.max) return out;
-      const at = nextSlot(db, cfg, account, new Date(), opts.horizonDays ?? 14);
+      let at = nextSlot(db, cfg, account, new Date(), opts.horizonDays ?? 14);
+      // Variants of an A/B test: the next free slot at least 48 h away from the other versions.
+      for (let guard = 0; at && !checkExperimentSpacing(db, s.id, at).ok && guard < 20; guard++) at = nextSlot(db, cfg, account, new Date(at.getTime() + 6 * 3_600_000), opts.horizonDays ?? 14);
       if (!at) break;
       try {
         const r = schedule(db, cfg, s.id, at);

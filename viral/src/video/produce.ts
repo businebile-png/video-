@@ -158,6 +158,7 @@ function estimatedSeconds(spec: VideoSpec): number {
 /** Step « visuels » : licensed footage, stills or AI shots per scene; motion graphics when nothing suitable exists. */
 export async function stepVisuals(db: Db, cfg: AppConfig, id: string): Promise<string> {
   const {spec, account} = loadSpec(db, id);
+  if (spec.format === 'cinema') return (await import('./cinema.js')).stepCinemaVisuals(db, cfg, id);
   const prod = spec.production!;
   const scenes = spec.script.scenes;
   const rand = rng(id + ':visuals');
@@ -230,6 +231,12 @@ export async function stepVisuals(db: Db, cfg: AppConfig, id: string): Promise<s
 export function stepMusic(db: Db, id: string): string {
   const {spec, account} = loadSpec(db, id);
   const prod = spec.production!;
+  if (spec.format === 'cinema') {
+    // Cinema engine: the original music is composed at the edit, on the real cuts of the shots.
+    prod.steps.music = {at: nowIso(), note: `${MUSIC_CATEGORIES[spec.music.mood]?.label ?? spec.music.mood} (composée au montage, sur les coupes)`};
+    saveSpec(db, id, spec);
+    return prod.steps.music.note!;
+  }
   if (spec.music.mode === 'aucune') {
     prod.steps.music = {at: nowIso(), note: 'sans musique'};
     saveSpec(db, id, spec);
@@ -280,6 +287,10 @@ export interface RenderOutput {
 /** Step « montage » : timeline, page, footage frames, sound mix, frame-by-frame render, subtitles, cover. */
 export async function stepRender(db: Db, cfg: AppConfig, id: string, opts: {fps?: number; workers?: number; draft?: boolean; aspect?: Aspect; onProgress?: (d: number, t: number) => void} = {}): Promise<RenderOutput> {
   const {row, spec, account} = loadSpec(db, id);
+  if (spec.format === 'cinema') {
+    if (opts.aspect && opts.aspect !== spec.aspect) throw new Error('Moteur cinéma : seul le format vertical 9:16 est monté');
+    return (await import('./cinema.js')).stepCinemaRender(db, cfg, id, opts);
+  }
   const prod = spec.production!;
   const def = formatDef(spec.format);
   const aspect = opts.aspect ?? spec.aspect;

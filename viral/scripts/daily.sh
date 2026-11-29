@@ -40,6 +40,9 @@ if [ -s "$OUT/jour.json" ]; then
     console.log(`Vidéos du jour : ${made}.`);
     console.log(`Programmées : ${slots}.`);
     console.log(`Publication : ${pub?.result?.confiees ?? 0} confiée(s), ${pub?.result?.echecs ?? 0} échec(s)${skipped ? ". Ignorés : " + skipped : ""}${broken.length ? ". Agents en erreur : " + broken.join(" ; ") : ""}.`);
+    const win = r.results.find((x) => x && x.result && x.result.etape && /gagnantes/.test(x.result.etape) && x.result.statuts);
+    if (win) console.log(`Gagnantes : ${Object.entries(win.result.statuts).map(([k, v]) => k + " " + v).join(", ") || "aucune vidéo classée"}.`);
+    if (r.alertes && r.alertes.length) console.log(`Alertes ouvertes : ${r.alertes.length} (${r.alertes.slice(0, 3).map((a) => a.source + " : " + a.message).join(" ; ")}).`);
     if (prod.some((x) => x.echouees > 0 || x.ok === false) || (pub?.result?.echecs ?? 0) > 0 || broken.length) process.exit(3);
   ' "$OUT/jour.json" || ok=0
 fi

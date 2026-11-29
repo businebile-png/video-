@@ -16,9 +16,24 @@ import type {Transition, VideoSpec} from '../video/types.js';
  * median, with a Bayesian comparison of retention and engagement. Until then the test says « pas assez de données ».
  */
 
-export type Dimension = 'hook' | 'narration' | 'montage' | 'musique' | 'cta';
+export type Dimension = 'hook' | 'narration' | 'montage' | 'musique' | 'cta' | 'hook-direct' | 'hook-question' | 'hook-surprise';
 export const DIMENSIONS: Dimension[] = ['hook', 'narration', 'montage', 'musique', 'cta'];
-const LETTER: Record<Dimension, string> = {hook: 'A', narration: 'B', montage: 'C', musique: 'D', cta: 'E'};
+/**
+ * Variants of a cinema video (7-part composition), each changing ONE thing:
+ *   A — direct hook (an assertion)   B — hook as a question   C — hook with a surprising (verified) fact
+ *   D — a more dynamic edit (shorter shots, more transitions)   E — another narration (voice and delivery)
+ */
+export const CINEMA_DIMENSIONS: Dimension[] = ['hook-direct', 'hook-question', 'hook-surprise', 'montage', 'narration'];
+const LETTER_OLD: Record<string, string> = {hook: 'A', narration: 'B', montage: 'C', musique: 'D', cta: 'E'};
+const LETTER_CINEMA: Record<string, string> = {'hook-direct': 'A', 'hook-question': 'B', 'hook-surprise': 'C', montage: 'D', narration: 'E', musique: 'F', cta: 'G', hook: 'H'};
+const letterOf = (dim: Dimension, cinema: boolean) => (cinema ? LETTER_CINEMA : LETTER_OLD)[dim] ?? dim;
+const LETTER = new Proxy({} as Record<Dimension, string>, {get: (_t, k: string) => LETTER_OLD[k] ?? k});
+const POCKET_VOICES: Array<{id: string; gender: 'female' | 'male'}> = [
+  {id: 'estelle', gender: 'female'},
+  {id: 'marius', gender: 'male'},
+  {id: 'fantine', gender: 'female'},
+  {id: 'javert', gender: 'male'},
+];
 const TRANSITIONS: Transition[] = ['cube', 'flip', 'depth', 'swing', 'zoom', 'whip'];
 /** Calls to action without any promise (studio rule: no income claim, the disclosure stays). */
 const CTA_ALTERNATIVES = ['Le lien est dans ma bio.', 'Tout est expliqué via le lien en bio.', 'Abonne-toi pour la suite, le lien est en bio.', 'Le lien pour découvrir Systeme.io est en bio.'];
@@ -34,7 +49,40 @@ function cloneSpec(spec: VideoSpec, note: string): VideoSpec {
 export async function variantSpec(db: Db, cfg: AppConfig, baseId: string, dim: Dimension, seed = baseId): Promise<{spec: VideoSpec; description: string} | null> {
   const {spec, account} = loadSpec(db, baseId);
   const rand = rng(`${seed}:${dim}`);
-  const v = cloneSpec(spec, `Variante ${LETTER[dim]} (${dim}) du test de ${baseId}`);
+  const cinema = spec.format === 'cinema';
+  const v = cloneSpec(spec, `Variante ${letterOf(dim, cinema)} (${dim}) du test de ${baseId}`);
+  if (cinema) {
+    const c = spec.script.concept;
+    if (dim === 'hook-direct' || dim === 'hook-question' || dim === 'hook-surprise') {
+      if (!c) return null;
+      const {alternativeHook, scriptFromConcept, HOOK_LABEL} = await import('../video/narrative.js');
+      const wanted = dim === 'hook-question' ? (['question'] as const) : dim === 'hook-surprise' ? (['surprise'] as const) : (['affirmation', 'probleme'] as const);
+      if ((wanted as readonly string[]).includes(c.hookKind) && wanted.length === 1) return null;
+      const alt = wanted.map((k) => (k === c.hookKind ? null : alternativeHook(c, k, seed))).find(Boolean);
+      if (!alt) return null;
+      const {profileFor} = await import('../video/platforms.js');
+      const profile = profileFor(cfg, account);
+      const c2 = {...c, hookKind: alt.kind, hook: alt.hook, hookFactIds: alt.factIds, payoff: alt.payoff, demo: alt.demo};
+      const script = scriptFromConcept(c2, {duration: spec.duration, cta: profile.cta, linkHint: profile.linkHint, hashtags: spec.script.hashtags, seed});
+      script.topicLabel = spec.script.topicLabel;
+      v.script = script;
+      return {spec: v, description: `accroche « ${HOOK_LABEL[alt.kind]} » : « ${alt.hook} » (au lieu de « ${c.hook} »)`};
+    }
+    if (dim === 'montage') {
+      const pace = (spec as any).pace === 'dynamique' ? 'calme' : 'dynamique';
+      (v as any).pace = pace;
+      return {spec: v, description: `montage ${pace} (plans ${pace === 'dynamique' ? 'plus courts, plus de transitions' : 'plus longs, transitions douces'}) au lieu de ${(spec as any).pace ?? 'normal'}`};
+    }
+    if (dim === 'narration') {
+      if (spec.voice.mode !== 'voix') return null;
+      const others = POCKET_VOICES.filter((x) => x.id !== spec.voice.id);
+      const pick = others.find((x) => x.gender !== spec.voice.gender) ?? others[0];
+      v.voice.id = pick.id;
+      v.voice.gender = pick.gender;
+      v.voice.intonation = spec.voice.intonation === 'expressive' ? 'calme' : 'expressive';
+      return {spec: v, description: `narration : voix ${pick.id}, ton ${v.voice.intonation} (au lieu de ${spec.voice.id}, ${spec.voice.intonation})`};
+    }
+  }
   switch (dim) {
     case 'hook': {
       // Another hook for the same topic, from the verified library (or the AI engine), never the competitors' text.
@@ -73,6 +121,10 @@ export async function variantSpec(db: Db, cfg: AppConfig, baseId: string, dim: D
       v.music = {...v.music, mode: 'original', mood: mood as any, trackId: undefined};
       return {spec: v, description: `musique ${mood} (au lieu de ${spec.music.mood})`};
     }
+    case 'hook-direct':
+    case 'hook-question':
+    case 'hook-surprise':
+      return null;
     case 'cta': {
       const scene = v.script.scenes.find((s) => s.role === 'cta');
       if (!scene) return null;
@@ -101,10 +153,11 @@ export async function createExperiment(db: Db, cfg: AppConfig, baseId: string, o
   // The base video is the control (« témoin »).
   db.upsert('experiment_variants', {experiment_id: id, variant: 'T', dimension: 'témoin', slideshow_id: baseId, description: 'vidéo de départ'}, ['experiment_id', 'variant']);
   const out: Array<{variant: string; dimension: Dimension; slideshowId: string | null; description: string}> = [];
-  for (const dim of opts.dimensions ?? DIMENSIONS) {
+  const cinema = spec?.format === 'cinema';
+  for (const dim of opts.dimensions ?? (cinema ? CINEMA_DIMENSIONS : DIMENSIONS)) {
     const v = await variantSpec(db, cfg, baseId, dim, id);
     if (!v) {
-      out.push({variant: LETTER[dim], dimension: dim, slideshowId: null, description: 'aucune alternative honnête disponible pour ce critère'});
+      out.push({variant: letterOf(dim, cinema), dimension: dim, slideshowId: null, description: 'aucune alternative honnête pour ce critère (ou la vidéo de départ l’utilise déjà)'});
       continue;
     }
     const sid = `ss_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -120,6 +173,9 @@ export async function createExperiment(db: Db, cfg: AppConfig, baseId: string, o
       export_path: null,
       parent_id: baseId,
       hook: v.spec.script.hook,
+      hook_type: v.spec.script.hookType,
+      winner_status: null,
+      winner_json: null,
       template: v.spec.template,
       perf_tier: null,
       perf_score: null,
@@ -129,8 +185,8 @@ export async function createExperiment(db: Db, cfg: AppConfig, baseId: string, o
     });
     // Media licences carry over (stock clips, music library), the voice does not: every variant is re-voiced.
     for (const a of db.all("SELECT asset_id, role FROM slideshow_assets WHERE slideshow_id = ? AND role NOT IN ('voix', 'musique')", baseId)) db.upsert('slideshow_assets', {slideshow_id: sid, asset_id: a.asset_id, role: a.role}, ['slideshow_id', 'asset_id', 'role']);
-    db.upsert('experiment_variants', {experiment_id: id, variant: LETTER[dim], dimension: dim, slideshow_id: sid, description: v.description}, ['experiment_id', 'variant']);
-    out.push({variant: LETTER[dim], dimension: dim, slideshowId: sid, description: v.description});
+    db.upsert('experiment_variants', {experiment_id: id, variant: letterOf(dim, cinema), dimension: dim, slideshow_id: sid, description: v.description}, ['experiment_id', 'variant']);
+    out.push({variant: letterOf(dim, cinema), dimension: dim, slideshowId: sid, description: v.description});
   }
   db.event('experiment', `Test A/B ${id} créé sur ${baseId} : ${out.filter((o) => o.slideshowId).length} variantes`, {ref: id, data: out});
   return {id, variants: out};

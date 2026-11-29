@@ -97,5 +97,24 @@ export function videoDetail(db: Db, id: string) {
   const spec = parseJson<any>(r.video_json, {});
   const files = db.all('SELECT * FROM videos WHERE slideshow_id = ? ORDER BY aspect', id).map((v) => ({aspect: v.aspect, duration: v.duration_s, mo: Math.round(v.bytes / 1e5) / 10, url: exists(path.join(PATHS.var, v.path)) ? mediaUrl(path.join(PATHS.var, v.path)) : null, poster: v.poster_path ? mediaUrl(path.join(PATHS.var, v.poster_path)) : null, srt: v.subtitles_path ? mediaUrl(path.join(PATHS.var, v.subtitles_path)) : null, qc: parseJson(v.qc_json, null)}));
   const assets = db.all('SELECT a.kind, a.provider, a.license, a.author, a.source_url, a.commercial_ok, sa.role FROM slideshow_assets sa JOIN media_assets a ON a.id = sa.asset_id WHERE sa.slideshow_id = ? ORDER BY sa.role', id);
-  return {id, account: r.account_id, status: r.status, hook: r.hook, caption: r.caption, spec: {format: spec.format, duration: spec.duration, aspect: spec.aspect, voice: spec.voice, music: spec.music, audio: spec.audio, captions: spec.captions, notes: spec.production?.notes ?? [], steps: spec.production?.steps ?? {}}, script: (spec.script?.scenes ?? []).map((s: any) => ({role: s.role, narration: s.narration, title: s.text?.title})), files, assets, costs: db.all('SELECT provider, kind, ok, cost_eur, units, unit, at, error FROM provider_calls WHERE ref = ? ORDER BY at', id)};
+  const card = parseJson<any>(db.get('SELECT card_json FROM video_analysis WHERE slideshow_id = ? ORDER BY analyzed_at DESC LIMIT 1', id)?.card_json, null);
+  const c = spec.script?.concept;
+  return {
+    id,
+    account: r.account_id,
+    status: r.status,
+    hook: r.hook,
+    caption: r.caption,
+    spec: {format: spec.format, duration: spec.duration, aspect: spec.aspect, voice: spec.voice, music: spec.music, audio: spec.audio, captions: spec.captions, pace: spec.pace ?? null, look: spec.template, notes: spec.production?.notes ?? [], steps: spec.production?.steps ?? {}},
+    script: (spec.script?.scenes ?? []).map((s: any) => ({role: s.beat ?? s.role, narration: s.narration, title: s.text?.title})),
+    concept: c ? {titre: c.internalTitle, angle: c.angle, accroche: c.hookKind, promesse: c.promise, mecanismes: c.mechanisms, inspire_de: c.inspiredBy ?? null} : null,
+    storyboard: spec.script?.storyboard ?? null,
+    plans: (spec.production?.shots ?? []).map((s: any) => ({partie: s.beat, debut: s.start, fin: s.end, type: s.kind, animation: s.graphic ?? null, recherche: s.query ?? null, camera: s.camera, transition: s.transition})),
+    fiche: card ? {categories: card.categories, raisons: card.reasons, scores: card.scores, global: card.global, confiance: card.confidence, manquant: card.missing} : null,
+    gagnante: {statut: r.winner_status ?? null, detail: parseJson(r.winner_json, null)},
+    tests: db.all('SELECT e.id, e.status, e.winner, v.variant, v.dimension, v.description FROM experiment_variants v JOIN experiments e ON e.id = v.experiment_id WHERE v.slideshow_id = ? OR e.base_slideshow_id = ?', id, id),
+    files,
+    assets,
+    costs: db.all('SELECT provider, kind, ok, cost_eur, units, unit, at, error FROM provider_calls WHERE ref = ? ORDER BY at', id),
+  };
 }

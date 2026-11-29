@@ -75,7 +75,9 @@
           30,
           45
         ],
-        "formats": [],
+        "formats": [
+          "cinema"
+        ],
         "voice": {
           "id": "estelle",
           "gender": "female",
@@ -157,7 +159,9 @@
           30,
           45
         ],
-        "formats": [],
+        "formats": [
+          "cinema"
+        ],
         "voice": {
           "id": "estelle",
           "gender": "female",
@@ -236,7 +240,9 @@
           15,
           30
         ],
-        "formats": [],
+        "formats": [
+          "cinema"
+        ],
         "voice": {
           "id": "estelle",
           "gender": "female",
@@ -314,7 +320,9 @@
           45,
           60
         ],
-        "formats": [],
+        "formats": [
+          "cinema"
+        ],
         "voice": {
           "id": "estelle",
           "gender": "female",

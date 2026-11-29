@@ -20,6 +20,7 @@ export const VIDEO_FORMAT_IDS = [
   'sans-voix',
   'images-animees',
   'sequences-ia',
+  'cinema',
 ] as const;
 export type VideoFormatId = (typeof VIDEO_FORMAT_IDS)[number];
 
@@ -83,6 +84,9 @@ export interface VideoScene {
   /** Stock / AI visual request for this scene (keywords, never a brand or a person). */
   visual: {mode: VisualMode; query?: string; prompt?: string};
   factIds: string[];
+  /** Composition in 7 parts (cinema engine): the part this scene belongs to, and the shots wanted for it. */
+  beat?: import('./narrative.js').Beat;
+  shots?: import('./narrative.js').ShotIntent[];
 }
 
 export interface VideoScript {
@@ -105,6 +109,10 @@ export interface VideoScript {
   /** Planned word budget and the words actually written. */
   words: {target: number; actual: number};
   notes: string[];
+  /** Composition in 7 parts (cinema engine): the concept, the part of each scene, the storyboard. */
+  concept?: import('./narrative.js').Concept;
+  beats?: import('./narrative.js').Beat[];
+  storyboard?: import('./narrative.js').StoryboardRow[];
 }
 
 /** Choices of one video, stored in slideshows.video_json. */
@@ -159,6 +167,8 @@ export interface SceneVisual {
 export interface VideoProduction {
   voice?: VoiceTrack;
   visuals?: SceneVisual[];
+  /** Cinema engine: one entry per shot (several per scene), with its scene, its time span and its camera. */
+  shots?: import('./cinema.js').ShotPlan[];
   musicAssetId?: string;
   musicFile?: string;
   beats?: number[];

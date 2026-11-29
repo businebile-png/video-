@@ -1,0 +1,133 @@
+# Viral Video Intelligence Engine
+
+Depuis le 29/11/2026, la machine ne fabrique plus de carrousels ni de « diaporamas » : **chaque nouvelle vidéo est
+une vraie vidéo verticale**, montée plan par plan, dans une **composition obligatoire en 7 temps**. Ce document dit
+ce qui est réellement opérationnel, comment s'en servir, et ce qui ne l'est pas (et pourquoi).
+
+## 1. La composition obligatoire (toutes les nouvelles vidéos)
+
+| # | Partie | Rôle | Durée indicative |
+|---|---|---|---|
+| 1 | HOOK | accroche dite dès la première image : question intrigante, information surprenante (vérifiée), problème concret, démonstration visuelle, contraste ou affirmation intéressante | 0 à 3 s |
+| 2 | CURIOSITY GAP | une raison de rester (« la réponse arrive à la fin »), jamais une fausse promesse | 3 à 7 s |
+| 3 | STORYTELLING | un personnage fictif **annoncé comme tel** (« Exemple fictif · Inès, personnage fictif ») ou une situation « Imagine… » | 7 à 20 s |
+| 4 | VALUE DELIVERY | étapes, erreurs et corrections, idées reçues et réalités, avant / après, ou faits vérifiés du produit | selon le contenu |
+| 5 | PAYOFF | la réponse promise par l'accroche (« La réponse : … ») | selon le contenu |
+| 6 | PRODUCT BRIDGE | Systeme.io, seulement avec des faits vérifiés (`data/facts/`) | selon le contenu |
+| 7 | CTA | le lien affilié (« Le lien est dans ma bio » / « sur ma chaîne ») | fin |
+
+Le contrôle qualité **refuse** une vidéo à qui il manque une partie, dont les parties sont dans le désordre, dont le
+produit n'a pas de fait vérifié, ou qui serait faite uniquement d'images fixes.
+
+Les textes viennent de la bibliothèque vérifiée (15 sujets) et de tournures originales écrites pour cette
+composition : **257 concepts honnêtes** (sujet × angle × type d'accroche) à 45 s. Aucun chiffre inventé, aucun
+« la plupart des gens… », aucun texte de concurrent. Un concept déjà fait par un compte n'y est jamais refait.
+
+## 2. Le moteur cinéma (montage)
+
+- **Plusieurs plans par partie** : un nouveau plan toutes les 1,5 à 3 s selon la partie et le rythme (calme,
+  normal, dynamique), coupes posées sur le début d'un mot.
+- **Plans vidéo plein écran** (Pixabay, licence vérifiée, usage commercial) : il faut d'abord que *tous* les mots de
+  la recherche soient dans les étiquettes du plan ; armes, armée, religion, drapeaux, fonds verts, logos de réseaux,
+  images de richesse sont exclus ; aucune personne filmée pendant le passage au produit.
+- **Mouvements de caméra** sur chaque plan : avancée, recul, panoramiques, bascules, dérive.
+- **Transitions** : coupe sur le mot, filé (whip), zoom traversant, flash, glitch, poussée, fondu, flare de lumière,
+  chacune avec son effet sonore.
+- **Animations (motion design)** : tunnel de vente, flux d'automatisation, boîte de réception, liste qui se coche,
+  avant / après en écran partagé, page qui se construit, modules de formation, réseau des fonctions.
+- **Démonstration du produit** : la vraie page des tarifs (capture officielle datée) dans une fenêtre de navigateur,
+  défilement, zoom sur la formule, cadre rouge sur le prix, curseur qui clique.
+- **Titres animés** pour l'accroche et la réponse, **sous-titres dynamiques** (le mot dit s'allume en blanc), mention
+  « Publicité » et pseudo à l'écran tout le temps, grain, vignette, étalonnage par ambiance (nuit, chaud, clair,
+  froid, contraste).
+- **Son** : voix Estelle (Pocket TTS, licence commerciale), musique originale composée sur les coupes, effets
+  synthétisés, baisse automatique sous la voix, -14 LUFS.
+
+Mesures relevées sur chaque vidéo : nombre de plans, plans par 10 s, part de vidéo filmée, part d'animation, part de
+capture, plan le plus long. Il faut au moins 60 % du temps en vidéo ou en animation, et 25 % au plus de capture.
+
+## 3. Analyse, catégories et scores
+
+`engine:classify` fait une fiche par vidéo analysée (les nôtres et les vidéos publiques des concurrents) :
+URL, plateforme, compte, date, durée, vues, likes, commentaires, partages, enregistrements, engagement, sujet, accroche,
+structure, montage, musique, voix, appel à l'action.
+
+- **Catégories** (plusieurs possibles) : A virale (≥ 3 fois la médiane de son propre compte, il faut au moins 3
+  vidéos de ce compte), B forte rétention, C fort engagement, D commerciale (clics ou ventes sur son propre lien),
+  E prometteuse, F faible, G à reproduire créativement (ses **mécanismes**, jamais ses textes ni ses images).
+- **8 scores sur 100** : Hook, Rétention, Engagement, Storytelling, Qualité visuelle, Qualité audio, Conversion,
+  Potentiel commercial. Chacun dit sur quoi il repose : « mesuré » (statistiques des réseaux, contrôle qualité,
+  événements affiliés) ou « estimé » (script, transcription, motifs de la niche). Une donnée absente reste absente :
+  la rétention des concurrents n'est pas publique, leurs vidéos ne sont jamais téléchargées.
+- **Score global** : moyenne pondérée des scores existants, avec sa confiance et la liste de ce qui manque.
+- **Comparaisons** : même compte, durée comparable, même plateforme, même période (±15 jours), même sujet.
+
+Volume : la collecte passe par des sources autorisées (Firecrawl / ScrapeCreators, exports Metricool et Zernio).
+À ce jour **149 vidéos** sont analysées (60 de concurrents). Les 50 000 visées demandent davantage de crédits
+Firecrawl ou des clés officielles (YouTube Data API), voir `MISE-EN-PRODUCTION.md`.
+
+## 4. Gagnantes, réplication, tests A/B
+
+- `winners:detect` : WINNER, HIGH POTENTIAL, PROMISING, TESTING, LOW PERFORMANCE, INSUFFICIENT DATA. **Jamais sur
+  les vues seules** : rétention, visionnage moyen et complet, partages, commentaires, clics, conversions et
+  commissions, comparés aux autres vidéos du même compte ; au moins 100 vues et 24 h, décision au volume habituel
+  du compte (100 à 300 vues) et 72 h, ou après 14 jours. Une gagnante doit avoir au moins deux signaux autres que
+  les vues dans le meilleur quart.
+- **Bibliothèque des gagnantes** : toute vidéo passée WINNER ou HIGH POTENTIAL y reste, avec son historique.
+- `winners:replicate <vidéo>` : nouveaux concepts originaux qui reprennent ses mécanismes (type d'accroche, angle)
+  sur d'autres sujets, produits comme de nouvelles vidéos. Jamais une vidéo de concurrent republiée.
+- **Tests A/B** (`ab:create <vidéo>`) : A accroche directe, B accroche en question, C information surprenante,
+  D montage plus dynamique, E autre narration. **Une seule chose change** par variante ; les versions d'un même test
+  partent à au moins 48 h d'écart ; décision seulement avec assez de vues et de temps (probabilité ≥ 95 %).
+
+## 5. Commerce (Systeme.io)
+
+Chaque vidéo a son identifiant, son compte, sa plateforme, sa campagne, son lien suivi (`sub=v-…`), ses clics,
+inscriptions, ventes et commissions confirmées, son coût de production (appels payants enregistrés, 0 € aujourd'hui)
+et ses dépenses publicitaires (`ads:spend`). `commerce:rankings` donne les 6 classements (vues, rétention,
+engagement, clics, ventes, commissions) et le classement commercial **net des coûts**, avec le coût par conversion.
+Sans données importées du tableau de bord affilié, tout reste « — » : rien n'est jamais mis à 0 ni inventé.
+
+## 6. Autopilote (13 étapes) et publication
+
+`brain:run` (lancé chaque matin par la tâche planifiée) : 1 concurrents, 2 tendances, 3 opportunités, 4 concepts,
+5 production, 6 qualité, 7 tests, 8 publication selon les autorisations, 9 statistiques, 10 classement,
+11 gagnantes, 12 nouvelles variantes, 13 optimisation commerciale.
+
+Garde-fous : STOP global (`control:stop` / `control:resume`), budget (0 € = moteurs gratuits seulement),
+**plafond de générations** (6 par jour, 120 par mois par défaut), **plafond de publications** (8 par jour au total,
+plus les plafonds de chaque compte), **validation manuelle** possible pour toutes les vidéos
+(`autopilot:set --validation true`) ou compte par compte, historique complet (journal des agents) et **alertes**
+(`alerts`, page Moteur viral) à chaque erreur.
+
+## 7. Commandes
+
+```bash
+npm run viral -- composition                      # les 7 temps
+npm run viral -- concepts --account tiktok-12eure21 --quantity 10      # aperçu des prochains concepts
+npm run viral -- video:concept --account tiktok-12eure21 --produce     # une vidéo complète
+npm run viral -- factory:run --account tiktok-12eure21 --quantity 25   # un lot (10, 25, 50, 100, 250…)
+npm run viral -- storyboard <vidéo>               # concept, script, plans, prompts visuels, son
+npm run viral -- engines --live                   # moteurs vidéo et voix réellement opérationnels
+npm run viral -- engine:classify                  # fiches, catégories, scores
+npm run viral -- winners:detect · winners:library · winners:replicate <vidéo>
+npm run viral -- ab:create <vidéo>                # variantes A à E
+npm run viral -- commerce:rankings · ads:spend --video <id> --amount 5 --day 2026-12-01 --source "facture"
+npm run viral -- alerts · alerts:ack all
+```
+
+Tableau de bord : pages **Moteur viral**, **Classements** (général, commercial, créatif) et **Bibliothèque des
+gagnantes** (lecteur, script, storyboard, statistiques, historique, variantes, tests).
+
+## 8. Ce qui n'est pas opérationnel (et pourquoi)
+
+| Élément | État | Raison |
+|---|---|---|
+| Plans générés par IA (Veo, Runway) | non configuré | payants, aucune clé ; le budget est à 0 € : jamais appelés, les prompts visuels du storyboard restent prêts |
+| Voix ElevenLabs | non utilisée | le plan gratuit interdit l'usage commercial |
+| Voix Google | non utilisée | facturation Google requise |
+| Rétention des concurrents | impossible | non publique ; leurs vidéos ne sont jamais téléchargées |
+| Clics par vidéo sur TikTok / Reels / Shorts | partiel | pas de lien cliquable dans ces publications : attribution au compte (lien de bio) sauf lien propre à la vidéo (SmartLink, page de lien) |
+| Ventes et commissions Systeme.io | import manuel | pas d'API publique pour les affiliés : export CSV du tableau de bord ou saisie |
+| 50 000 vidéos analysées | partiel | limité par les crédits Firecrawl et l'absence de clé YouTube Data API |
+| Vidéos programmées avant le 29/11 | ancien moteur | les 58 vidéos déjà programmées gardent leur montage ; les nouvelles suivent la composition en 7 temps |

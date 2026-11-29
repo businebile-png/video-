@@ -5,8 +5,9 @@ import {autopilot, budgetLeft, setAutopilot, spent, stopState} from '../core/con
 export const BRAIN_HELP = `
   Pilotage      control:stop [--reason "…"] (STOP GLOBAL : plus aucune tâche, posts Zernio suspendus) · control:resume · control:status
                 autopilot:status · autopilot:set [--enabled true] [--per-day 1] [--accounts a,b] [--budget-day 0] [--budget-month 0]
-                       [--formats educatif,top5] [--durations 30,45] [--ab true] [--winners true] [--objective ventes|clics|vues|abonnes]
-                brain:run [--dry-run] [--no-production] (un passage complet des 12 agents) · brain:agents (rôles et journal)
+                       [--durations 30,45] [--ab true] [--winners true] [--replicate true] [--objective ventes|clics|vues|abonnes]
+                       [--validation true] (validation manuelle de chaque vidéo) [--max-generations-day 6] [--max-generations-month 120] [--max-publications-day 8]
+                brain:run [--dry-run] [--no-production] (un passage de l'autopilote en 13 étapes) · brain:agents (rôles et journal)
   Affiliation   affiliate:links (liens à mettre en bio, un sub-ID par compte) · affiliate:report [--from AAAA-MM-JJ] [--to …]
                 affiliate:import <export.csv> (chiffres du tableau de bord affilié Systeme.io) · affiliate:sync (clics des liens Zernio)
                 affiliate:record --date AAAA-MM-JJ --kind click|signup|sale|commission [--sub tt-12eure21] [--quantity 1]
@@ -55,6 +56,11 @@ export async function brainCommand(cmd: string, pos: string[], flags: Record<str
       if (bool(flags.ab) !== undefined) patch.abTests = bool(flags.ab);
       if (bool(flags.winners) !== undefined) patch.winners = bool(flags.winners);
       if (flags.objective) patch.objective = flags.objective;
+      if (bool(flags.validation) !== undefined) patch.requireValidation = bool(flags.validation);
+      if (bool(flags.replicate) !== undefined) patch.replicateWinners = bool(flags.replicate);
+      if (flags['max-generations-day'] !== undefined) patch.maxGenerationsPerDay = Number(flags['max-generations-day']);
+      if (flags['max-generations-month'] !== undefined) patch.maxGenerationsPerMonth = Number(flags['max-generations-month']);
+      if (flags['max-publications-day'] !== undefined) patch.maxPublicationsPerDay = Number(flags['max-publications-day']);
       out(setAutopilot(db, patch as any));
       return true;
     }

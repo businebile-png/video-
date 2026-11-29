@@ -26,9 +26,15 @@
     integrations: '<path d="M7 7h4v2H7a3 3 0 0 0 0 6h4v2H7A5 5 0 0 1 7 7zm6 0h4a5 5 0 0 1 0 10h-4v-2h4a3 3 0 0 0 0-6h-4V7zm-4 4h6v2H9z"/>',
     videos: '<path d="M4 5h11a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
     audio: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm7 9a7 7 0 0 1-6 6.9V21h-2v-2.1A7 7 0 0 1 5 12h2a5 5 0 0 0 10 0h2z"/>',
+    moteur: '<path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z"/>',
+    classements: '<path d="M3 21h4V10H3v11zm7 0h4V3h-4v18zm7 0h4v-7h-4v7z"/>',
+    'gagnantes-lib': '<path d="M4 4h4v16H4zm6 0h4v16h-4zm6.5 1.2l3.8-1 3.7 15.5-3.8.9z"/>',
   };
   const PAGES = [
     ['dashboard', 'Vue d’ensemble', 'Comptes, vidéos, vues, clics, conversions et commissions réels'],
+    ['moteur', 'Moteur viral', 'Composition en 7 temps, moteurs vidéo et voix, autopilote en 13 étapes, alertes'],
+    ['classements', 'Classements', 'Classement général, commercial (net des coûts) et créatif'],
+    ['gagnantes-lib', 'Bibliothèque des gagnantes', 'Lecteur, script, storyboard, statistiques, historique, variantes et tests'],
     ['autopilote', 'Autopilote', 'Cerveau central, 12 agents, budgets et STOP global'],
     ['comptes', 'Comptes connectés', 'Un tableau de bord par compte'],
     ['concurrence', 'Veille concurrentielle', 'Ce qui marche dans la niche'],
@@ -47,8 +53,6 @@
     ['integrations', 'Intégrations', 'Connexions MCP et API'],
     ['parametres', 'Paramètres', 'Comptes, IA, règles'],
     ['base', 'Base de publications', 'Publications analysées et notées sur 100'],
-    ['generateur', 'Carrousels', 'Idées et carrousels, par compte'],
-    ['templates', 'Templates', '10 styles visuels'],
   ];
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -297,7 +301,12 @@
         <div class="small muted" style="margin-top:6px">${(v.files || []).map((x) => `${esc(x.aspect)} : ${x.duration ? x.duration.toFixed(1) : '—'} s, ${x.mo} Mo${x.srt ? ` · <a href="${esc(x.srt)}">sous-titres</a>` : ''}`).join(' · ')}</div></div>
         <div>${badge(v.status)} ${qc ? `<span class="badge ${qc.ok ? 'b-good' : 'b-bad'}">Contrôle ${qc.score}/100</span>` : ''}
         <h3>Contrôle qualité</h3>${qc ? `<div class="small">${Object.entries(qc.checks).map(([k, s]) => `<span class="badge ${s === 'ok' ? 'b-good' : s === 'échec' ? 'b-bad' : s === 'avertissement' ? 'b-warn' : ''}">${esc(k)}</span>`).join(' ')}</div><ul class="list">${qc.errors.map((e) => `<li><span class="badge b-bad">Bloquant</span> ${esc(e.message)}</li>`).join('')}${qc.warnings.map((e) => `<li><span class="badge b-warn">À voir</span> ${esc(e.message)}</li>`).join('')}</ul><div class="small muted">${Object.entries(qc.measures || {}).map(([k, x]) => `${esc(k)} : ${esc(x)}`).join(' · ')}</div>` : '<div class="empty">Non contrôlée</div>'}
+        ${v.concept ? `<h3>Concept</h3><p class="small"><b>${esc(v.concept.titre)}</b><br>${esc(v.concept.promesse || '')}<br>${(v.concept.mecanismes || []).map(esc).join(' · ')}</p>` : ''}
         <h3>Script</h3><ol class="small">${v.script.map((x) => `<li><b>${esc(x.role)}</b> — ${esc(x.narration || x.title)}</li>`).join('')}</ol>
+        ${v.plans && v.plans.length ? `<h3>Storyboard monté (${v.plans.length} plans)</h3><table class="small"><tr><th>Partie</th><th>De</th><th>À</th><th>Plan</th><th>Caméra</th><th>Transition</th></tr>${v.plans.map((p) => `<tr><td>${esc(p.partie)}</td><td>${n1(p.debut)}</td><td>${n1(p.fin)}</td><td>${esc(p.type)}${p.animation ? ` (${esc(p.animation)})` : ''}${p.recherche ? ` · ${esc(p.recherche)}` : ''}</td><td>${esc(p.camera)}</td><td>${esc(p.transition)}</td></tr>`).join('')}</table>` : ''}
+        ${v.fiche ? `<h3>Scores (${v.fiche.global === null ? '—' : v.fiche.global}/100, confiance ${Math.round((v.fiche.confiance || 0) * 100)} %) ${catBadges(v.fiche.categories)}</h3><table class="small">${Object.entries(v.fiche.scores).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="num">${scoreBadge(x.value)}</td><td>${esc(x.basis)}</td><td>${esc(x.detail)}</td></tr>`).join('')}</table>` : ''}
+        ${v.gagnante && v.gagnante.statut ? `<p class="small">Statut : <b>${esc(v.gagnante.statut)}</b> — ${esc((v.gagnante.detail && v.gagnante.detail.reason) || '')}</p>` : ''}
+        ${v.tests && v.tests.length ? `<h3>Tests A/B</h3><ul class="list small">${v.tests.map((t) => `<li>${esc(t.id)} · ${esc(t.variant)} (${esc(t.dimension)}) : ${esc(t.description || '')} — ${esc(t.status)}</li>`).join('')}</ul>` : ''}
         <h3>Droits des médias</h3><ul class="list small">${v.assets.map((a) => `<li>${esc(a.role)} : ${esc(a.provider)}${a.author ? ` (${esc(a.author)})` : ''} — ${esc(a.license)}</li>`).join('')}</ul>
         <h3>Description</h3><pre class="caption">${esc(v.caption)}</pre></div></div>
       <div class="row act" style="margin-top:16px"><button class="btn primary" data-va="approve">Valider</button><button class="btn" data-va="schedule">Programmer au prochain créneau</button><button class="btn" data-va="render">Remonter + contrôler</button><button class="btn" data-va="export">Paquet manuel (ZIP)</button><button class="btn danger" data-va="reject">Refuser</button></div></div>`;
@@ -318,6 +327,60 @@
       }
     });
   }
+
+  /* ---------------- Viral Video Intelligence Engine ---------------- */
+
+  const n1 = (x) => (x === null || x === undefined ? '—' : Number(x).toLocaleString('fr-FR', {maximumFractionDigits: 1}));
+  const pct = (x) => (x === null || x === undefined ? '—' : `${(Number(x) * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1})} %`);
+  const eur = (x) => (x === null || x === undefined ? '—' : `${Number(x).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} €`);
+  const catBadges = (cs) => (cs || []).map((c) => `<span class="badge b-info" title="${esc({A: 'Virale', B: 'Forte rétention', C: 'Fort engagement', D: 'Commerciale', E: 'Prometteuse', F: 'Faible', G: 'À reproduire créativement'}[c] || c)}">${esc(c)}</span>`).join(' ');
+
+  views.moteur = async () => {
+    const d = await api('/api/moteur');
+    if (!d) return '<div class="empty">Indisponible dans cet instantané</div>';
+    const etat = (e) => `<span class="badge ${e === 'opérationnel' ? 'b-good' : e === 'refusé' ? 'b-bad' : e === 'non utilisé' ? '' : 'b-warn'}">${esc(e)}</span>`;
+    const eng = (list) => `<table><tr><th>Moteur</th><th>Rôle</th><th>État</th><th>Coût</th></tr>${list.map((m) => `<tr><td><b>${esc(m.nom)}</b></td><td class="small">${esc(m.role)}</td><td>${etat(m.etat)}${m.raison ? `<div class="small muted">${esc(m.raison)}</div>` : ''}</td><td class="small">${esc(m.cout)}</td></tr>`).join('')}</table>`;
+    const g = d.autopilote.generations;
+    return `<div class="grid g4">
+      <div class="card kpi"><span class="l">Concepts originaux disponibles</span><span class="v">${fmt(d.concepts_disponibles)}</span><span class="s">bibliothèque vérifiée × angles × accroches</span></div>
+      <div class="card kpi"><span class="l">Vidéos analysées</span><span class="v">${fmt(d.analysees && d.analysees.n)}</span><span class="s">dont ${fmt(d.analysees && d.analysees.own)} à nous</span></div>
+      <div class="card kpi"><span class="l">Générations aujourd’hui</span><span class="v">${fmt(g.aujourd_hui)} / ${fmt(g.plafond_jour)}</span><span class="s">ce mois : ${fmt(g.ce_mois)} / ${fmt(g.plafond_mois)}</span></div>
+      <div class="card kpi"><span class="l">Alertes ouvertes</span><span class="v">${fmt(d.alertes.length)}</span><span class="s">${d.autopilote.actif ? 'autopilote actif' : 'autopilote arrêté'}</span></div></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Composition obligatoire de chaque vidéo</h2><table><tr><th>#</th><th>Partie</th><th>Rôle</th><th>Durée indicative</th></tr>${d.composition.map((c, i) => `<tr><td>${i + 1}</td><td><b>${esc(c.partie)}</b></td><td>${esc(c.role)}</td><td class="small">${esc(c.duree)}</td></tr>`).join('')}</table><p class="small">Accroches : ${d.accroches.map(esc).join(' · ')}. Le contrôle qualité refuse une vidéo à qui il manque une partie, ou faite seulement d’images fixes.</p></div>
+      <div class="card"><h2>Autopilote — 13 étapes</h2><ol class="small">${d.autopilote.etapes.map((e) => `<li>${esc(e.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol><p class="small">Plafonds : ${fmt(d.autopilote.reglages.videosPerDay)} vidéo(s) par compte et par jour, ${fmt(d.autopilote.reglages.maxPublicationsPerDay)} publications par jour au total, budget ${eur(d.autopilote.reglages.budgetDailyEur)} par jour · validation manuelle : ${d.autopilote.reglages.requireValidation ? 'oui' : 'non (comptes réglés un par un)'} · STOP global sur la page Autopilote.</p></div></div>
+    <div class="card" style="margin-top:16px"><h2>Moteurs vidéo</h2>${eng(d.moteurs.video)}</div>
+    <div class="grid g2" style="margin-top:16px"><div class="card"><h2>Voix</h2>${eng(d.moteurs.voix)}</div><div class="card"><h2>Banques de plans vidéo</h2>${eng(d.moteurs.images)}<p class="small">${esc(d.moteurs.regle)}</p></div></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Opportunités détectées</h2>${d.opportunites.length ? `<ul class="list small">${d.opportunites.map((o) => `<li><b>${esc(o.dimension)} ${esc(o.value)}</b> — ${esc(o.source)}</li>`).join('')}</ul>` : '<div class="empty">Au prochain passage de l’autopilote</div>'}</div>
+      <div class="card"><h2>Alertes</h2>${d.alertes.length ? `<ul class="list small">${d.alertes.map((a) => `<li><span class="badge ${a.level === 'erreur' ? 'b-bad' : 'b-warn'}">${esc(a.level)}</span> ${dt(a.at)} · ${esc(a.source)} : ${esc(a.message)}</li>`).join('')}</ul>` : '<div class="empty">Aucune alerte ouverte</div>'}</div></div>`;
+  };
+
+  views.classements = async () => {
+    const d = await api('/api/classements');
+    if (!d) return '<div class="empty">Indisponible dans cet instantané</div>';
+    const six = Object.entries(d.six).map(([k, r]) => `<div class="card"><h2>Meilleures vidéos en ${esc({vues: 'vues', retention: 'rétention', engagement: 'engagement', clics: 'clics', ventes: 'ventes', commissions: 'commissions'}[k] || k)}</h2>${r.classement.length ? `<table>${r.classement.map((x) => `<tr><td>${x.position}</td><td><a href="#" data-vid="${esc(x.video)}">${esc((x.titre || x.video).slice(0, 60))}</a></td><td class="num">${k === 'retention' ? pct(x.valeur) : k === 'commissions' ? eur(x.valeur) : n1(x.valeur)}</td></tr>`).join('')}</table>` : '<div class="empty">Aucune donnée réelle pour l’instant</div>'}<p class="small muted">${fmt(r.sans_donnee)} vidéo(s) sans cette donnée</p></div>`).join('');
+    return `<div class="notice">${esc(d.note)}</div>
+    <div class="card" style="margin-top:16px"><h2>Classement général</h2><table><tr><th>#</th><th>Vidéo</th><th>Compte</th><th>Plateforme</th><th class="num">Vues</th><th class="num">Rétention</th><th class="num">Engagement</th><th class="num">Clics</th><th class="num">Conversions</th><th class="num">Score global</th><th>Statut</th><th>Catégories</th></tr>${d.general.map((v) => `<tr><td>${v.position}</td><td><a href="#" data-vid="${esc(v.video)}">${esc((v.nom || v.video).slice(0, 60))}</a></td><td>${esc(v.compte)}</td><td>${esc(v.plateforme)}</td><td class="num">${fmt(v.vues)}</td><td class="num">${pct(v.retention)}</td><td class="num">${v.engagement === null ? '—' : `${n1(v.engagement)} %`}</td><td class="num">${fmt(v.clics)}</td><td class="num">${fmt(v.conversions)}</td><td class="num">${scoreBadge(v.score)}${v.confiance !== null ? `<div class="small muted">confiance ${Math.round(v.confiance * 100)} %</div>` : ''}</td><td class="small">${esc(v.statut)}</td><td>${catBadges(v.categories)}</td></tr>`).join('') || '<tr><td colspan="12" class="empty">Aucune vidéo finie</td></tr>'}</table></div>
+    <div class="card" style="margin-top:16px"><h2>Classement commercial (net des coûts)</h2>${d.commercial.length ? `<table><tr><th>#</th><th>Vidéo</th><th>Compte</th><th class="num">Clics affiliés</th><th class="num">Conversions</th><th class="num">Commissions confirmées</th><th class="num">Coût de production</th><th class="num">Dépenses pub</th><th class="num">Marge nette</th><th class="num">Coût par conversion</th></tr>${d.commercial.map((l) => `<tr><td>${l.position}</td><td><a href="#" data-vid="${esc(l.video)}">${esc((l.titre || l.video).slice(0, 50))}</a><div class="small muted"><code>${esc(l.sub_id || '')}</code></div></td><td>${esc(l.compte)}</td><td class="num">${fmt(l.clics)}</td><td class="num">${fmt(l.ventes === null && l.inscriptions === null ? null : (l.ventes || 0) + (l.inscriptions || 0))}</td><td class="num">${eur(l.commissions_confirmees)}</td><td class="num">${eur(l.cout_production)}</td><td class="num">${eur(l.depenses_pub)}</td><td class="num">${eur(l.marge_nette)}</td><td class="num">${eur(l.cout_par_conversion)}</td></tr>`).join('')}</table>` : '<div class="empty">Aucune donnée affiliée attribuée à une vidéo : importe l’export du tableau de bord affilié Systeme.io (Suivi affilié) ou crée des liens suivis.</div>'}</div>
+    <div class="grid g3" style="margin-top:16px">${six}</div>
+    <div class="card" style="margin-top:16px"><h2>Classement créatif</h2><table><tr><th>#</th><th>Vidéo</th><th>Moteur</th><th class="num">Hook</th><th class="num">Storytelling</th><th class="num">Qualité visuelle</th><th class="num">Audio</th><th class="num">Montage</th><th class="num">Rétention</th><th class="num">Moyenne</th></tr>${d.creatif.map((v) => `<tr><td>${v.position}</td><td><a href="#" data-vid="${esc(v.video)}">${esc((v.nom || v.video).slice(0, 55))}</a></td><td class="small">${esc(v.moteur)}</td><td class="num">${scoreBadge(v.hook)}</td><td class="num">${scoreBadge(v.storytelling)}</td><td class="num">${scoreBadge(v.visuel)}</td><td class="num">${scoreBadge(v.audio)}</td><td class="num">${scoreBadge(v.montage)}</td><td class="num">${scoreBadge(v.retention)}</td><td class="num">${scoreBadge(v.moyenne)}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune vidéo finie</td></tr>'}</table><p class="small">Hook et storytelling sont estimés d’après le script ; qualité visuelle, audio et montage viennent du contrôle qualité ; la rétention, des statistiques réelles. Un score n’est jamais une garantie de viralité.</p></div>`;
+  };
+
+  views['gagnantes-lib'] = async () => {
+    const d = await api('/api/gagnantes-lib');
+    if (!d) return '<div class="empty">Indisponible dans cet instantané</div>';
+    const st = (d.statuts || []).map((x) => `<span class="badge">${esc(x.statut)} : ${fmt(x.n)}</span>`).join(' ');
+    return `<div class="notice">${esc(d.regle)}</div><p class="small">${st || 'Aucune vidéo classée pour l’instant.'}</p>
+    ${d.bibliotheque.length ? d.bibliotheque.map((w) => `<div class="card" style="margin-top:16px"><div class="grid g2"><div>${w.lecteur ? `<video controls playsinline preload="metadata" src="${esc(w.lecteur)}" poster="${esc(w.affiche || '')}" style="width:100%;max-height:60vh;background:#000;border-radius:12px"></video>` : '<div class="empty">Fichier vidéo absent de cet instantané</div>'}</div>
+      <div><h2 style="margin-top:0">${esc(w.titre)}</h2><p class="small">${esc(w.compte)} · <span class="badge b-good">${esc(w.statut)}</span> · entrée le ${dt(w.entree.le)} (${esc(w.entree.statut)}) · score ${fmt(w.score)}</p><p class="small">${esc(w.raison || '')}</p>
+      <h3>Ce qui la fait gagner</h3><pre class="caption">${esc(JSON.stringify(w.caracteristiques, null, 1))}</pre>
+      <h3>Statistiques</h3><pre class="caption">${esc(JSON.stringify(w.statistiques, null, 1))}</pre>
+      <h3>Historique</h3><ul class="list small">${(w.historique || []).map((h) => `<li>${dt(h.at)} : ${esc(h.status)} (${fmt(h.performance)})</li>`).join('')}</ul>
+      <h3>Variantes et tests</h3>${(w.variantes || []).length ? `<ul class="list small">${w.variantes.map((v) => `<li>${esc(v.test)} · ${esc(v.variant)} (${esc(v.dimension)}) : ${esc(v.description || '')} — ${esc(v.status)}${v.winner ? `, gagnante ${esc(v.winner)}` : ''}</li>`).join('')}</ul>` : '<div class="empty">Aucune variante</div>'}
+      <h3>Nouveaux concepts inspirés</h3>${(w.replications || []).length ? `<ul class="list small">${w.replications.map((r) => `<li><a href="#" data-vid="${esc(r.video)}">${esc(r.concept)}</a> — ${esc(r.reason)}</li>`).join('')}</ul>` : '<div class="empty">Pas encore</div>'}
+      <h3>Script</h3><ol class="small">${(w.script || []).map((x) => `<li><b>${esc(x.partie)}</b> — ${esc(x.narration)}</li>`).join('')}</ol></div></div></div>`).join('') : '<div class="card" style="margin-top:16px"><div class="empty">Aucune gagnante : une vidéo ne le devient qu’avec des statistiques réelles suffisantes (jamais sur les vues seules).</div></div>'}`;
+  };
 
   /* ---------------- Audio Studio ---------------- */
 

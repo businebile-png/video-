@@ -97,6 +97,9 @@ export async function writeSnapshot(db: Db, cfg: AppConfig, outFile: string, opt
     slideshows,
     videos: vdata.videosPage(db, cfg),
     audio: vdata.audioStudio(db, cfg),
+    classements: (await import('./engine-data.js')).rankingsPage(db, cfg),
+    'gagnantes-lib': (await import('./engine-data.js')).winnersLibraryPage(db),
+    moteur: await (await import('./engine-data.js')).enginePage(db),
   };
   for (const v of snapshot.videos.videos) snapshot[`videos/${v.id}`] = vdata.videoDetail(db, v.id);
   // Audio and video files are published next to the page (relative media/… paths), never embedded.
@@ -111,7 +114,7 @@ export async function writeSnapshot(db: Db, cfg: AppConfig, outFile: string, opt
     if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, rel(v)]));
     return x;
   };
-  for (const k of Object.keys(snapshot)) if (k === 'videos' || k === 'audio' || k.startsWith('videos/')) snapshot[k] = rel(snapshot[k]);
+  for (const k of Object.keys(snapshot)) if (k === 'videos' || k === 'audio' || k === 'gagnantes-lib' || k.startsWith('videos/')) snapshot[k] = rel(snapshot[k]);
   // Replace media/… URLs by embedded thumbnails (only the images the snapshot actually shows).
   let json = JSON.stringify(snapshot);
   const urls = [...new Set(json.match(/media\/[^"\\]+?\.jpg/g) ?? [])].filter((u) => !files.has(u));

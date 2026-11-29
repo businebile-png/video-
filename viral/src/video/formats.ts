@@ -254,7 +254,31 @@ export const VIDEO_FORMATS: Record<VideoFormatId, VideoFormatDef> = {
     pace: 1,
     broll: ['abstract light', 'city night', 'desk lamp'],
   },
+  /**
+   * The format of every new video since 29/11/2026: real vertical video in the 7-part composition (HOOK → CTA),
+   * cut into full-screen moving shots with camera moves and transitions (cinema engine, src/video/cinema.ts).
+   */
+  cinema: {
+    id: 'cinema',
+    label: 'Cinéma en 7 temps',
+    description: 'Vraie vidéo verticale : plans vidéo plein écran qui changent toutes les 1,5 à 3 s, mouvements de caméra, transitions, schémas animés, démonstration du produit, titres animés et sous-titres dynamiques, dans la composition obligatoire en 7 temps (accroche → curiosité → histoire → valeur → réponse → produit → appel à l’action).',
+    structures: ['erreurs', 'etapes', 'mythe-realite', 'avant-apres', 'definition', 'liste', 'faits'],
+    voice: 'voix',
+    visuals: 'stock',
+    music: 'cinematic',
+    template: 'business',
+    transitions: [],
+    durations: [30, 45, 60],
+    character: null,
+    captions: 'tiktok',
+    effects: {grain: true, vignette: true},
+    pace: 1.04,
+    broll: [],
+  },
 };
+
+/** Formats new videos may use: only the cinema engine (the older slide-based formats stay for re-renders of existing videos). */
+export const NEW_VIDEO_FORMATS = ['cinema'] as const;
 
 export function formatDef(id: string): VideoFormatDef {
   const f = VIDEO_FORMATS[id as VideoFormatId];

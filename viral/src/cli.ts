@@ -67,7 +67,10 @@ async function main() {
   const [cmd = 'help', ...rest] = process.argv.slice(2);
   const {pos, flags} = parse(rest);
   const out = (x: unknown) => console.log(typeof x === 'string' ? x : JSON.stringify(x, null, 2));
-  if (cmd === 'help' || cmd === '--help') return out(HELP);
+  if (cmd === 'help' || cmd === '--help') {
+    const [{ENGINE_HELP}, {VIDEO_HELP}, {BRAIN_HELP}] = await Promise.all([import('./engine/cli.js'), import('./video/cli.js'), import('./brain/cli.js')]);
+    return out(HELP + ENGINE_HELP + VIDEO_HELP + BRAIN_HELP);
+  }
   const cfg = loadConfig();
   const db = openDb();
   syncAccountsFromConfig(db, cfg);
@@ -124,6 +127,8 @@ async function main() {
     case 'posts':
       return out(queryPosts(db, {own: flags.own ? true : flags.market ? false : undefined, platform: flags.platform as string, limit: Number(flags.limit ?? 20), sort: (flags.sort as any) ?? 'score'}).items.map((p) => `${String(p.score).padStart(5)}  ${p.platform.padEnd(9)} @${(p.author ?? '').padEnd(22)} ${String(p.views ?? '-').padStart(8)} vues  ${p.hook_type?.padEnd(12)} ${String(p.hook ?? '').slice(0, 70)}`).join('\n'));
     case 'generate': {
+      // The slideshow generator is stopped (29/11/2026): only real vertical videos are made now.
+      if (!flags['carrousel-quand-meme']) throw new Error('Générateur de carrousels arrêté : seules de vraies vidéos sont produites. Utilise « video:concept --account <id> --produce » (une vidéo en 7 temps) ou « factory:run --account <id> --quantity 10 » (un lot).');
       if (!flags.account) throw new Error('--account requis (voir « accounts »)');
       const r = await generate(db, cfg, {
         accountId: String(flags.account),
@@ -225,7 +230,8 @@ async function main() {
     case 'facts:verify':
       return out(await verifyFacts());
     case 'pipeline':
-      return out(await runPipeline(db, cfg, {perAccount: Number(flags['per-account'] ?? 3), publish: !!flags.publish, dryRun: !!flags['dry-run'], log: (m) => console.error(m)}));
+      // The old carousel pipeline is replaced by the engine's autopilot (13 steps, real videos only).
+      throw new Error('Chaîne des carrousels arrêtée : utilise « brain:run » (autopilote en 13 étapes, vraies vidéos uniquement).');
     case 'dashboard': {
       const {startServer} = await import('./dashboard/server.js');
       return startServer(db, cfg, Number(flags.port ?? process.env.PORT ?? 8787));
@@ -239,12 +245,14 @@ async function main() {
       return out(await writeSnapshot(db, cfg, (flags.out as string) ?? path.join(PATHS.exports, 'tableau-de-bord.html'), {artifact: !!flags.artifact}));
     }
     default: {
+      const {engineCommand, ENGINE_HELP} = await import('./engine/cli.js');
+      if (await engineCommand(cmd, pos, flags, db, cfg, out)) return;
       const {brainCommand, BRAIN_HELP} = await import('./brain/cli.js');
       if (await brainCommand(cmd, pos, flags, db, cfg, out)) return;
       const {videoCommand} = await import('./video/cli.js');
       if (await videoCommand(cmd, pos, flags, db, cfg, out)) return;
       const {VIDEO_HELP} = await import('./video/cli.js');
-      out(HELP + VIDEO_HELP + BRAIN_HELP);
+      out(HELP + ENGINE_HELP + VIDEO_HELP + BRAIN_HELP);
       process.exitCode = 1;
     }
   }

@@ -692,7 +692,9 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       const seed = new Db(out0);
       seed.run("UPDATE posts SET text = '', hook = NULL WHERE is_own = 0");
       // Competitors' hooks also live in the measured features and in the pattern examples: removed too.
-      seed.run("UPDATE posts SET features_json = json_remove(features_json, '$.hook') WHERE is_own = 0 AND json_valid(features_json)");
+      seed.run("UPDATE posts SET features_json = json_remove(features_json, '$.hook', '$.video.title', '$.video.firstSentence', '$.video.first3s') WHERE is_own = 0 AND json_valid(features_json)");
+      // Video cards of competitors keep their measures and categories, never their words.
+      seed.run("UPDATE video_analysis SET card_json = json_set(card_json, '$.hook', NULL) WHERE is_own = 0 AND json_valid(card_json)");
       for (const p of seed.all<{rowid: number; ex: string}>('SELECT rowid, examples_json AS ex FROM patterns WHERE examples_json IS NOT NULL')) {
         const ex = parseJson<Array<Record<string, unknown>>>(p.ex, []);
         if (Array.isArray(ex)) seed.run('UPDATE patterns SET examples_json = ? WHERE rowid = ?', JSON.stringify(ex.map(({hook: _hook, ...rest}) => rest)), p.rowid);

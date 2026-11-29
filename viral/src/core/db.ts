@@ -451,6 +451,68 @@ const MIGRATIONS: string[] = [
   ALTER TABLE slideshows ADD COLUMN perf_score REAL;
   ALTER TABLE posts ADD COLUMN profile_visits INTEGER;
   `,
+  // Viral Video Intelligence Engine (29/11/2026): video cards (categories A–G, 8 scores, cohorts), the winners'
+  // library, advertising spend (commercial ranking net of costs) and the alerts of the autopilot.
+  `
+  CREATE TABLE IF NOT EXISTS video_analysis (
+    post_id TEXT PRIMARY KEY,
+    slideshow_id TEXT,
+    is_own INTEGER NOT NULL DEFAULT 0,
+    platform TEXT,
+    account TEXT,
+    categories_json TEXT,
+    reasons_json TEXT,
+    scores_json TEXT,
+    global_score REAL,
+    confidence REAL,
+    measured_scores INTEGER,
+    missing_json TEXT,
+    cohorts_json TEXT,
+    card_json TEXT,
+    analyzed_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_video_analysis_ss ON video_analysis(slideshow_id);
+  CREATE TABLE IF NOT EXISTS winner_library (
+    slideshow_id TEXT PRIMARY KEY,
+    account_id TEXT,
+    entered_status TEXT NOT NULL,
+    entered_at TEXT NOT NULL,
+    last_status TEXT,
+    score REAL,
+    traits_json TEXT,
+    metrics_json TEXT,
+    history_json TEXT,
+    replications_json TEXT,
+    note TEXT,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ad_spend (
+    id TEXT PRIMARY KEY,
+    day TEXT NOT NULL,
+    slideshow_id TEXT,
+    account_id TEXT,
+    campaign_id TEXT,
+    platform TEXT,
+    amount_eur REAL NOT NULL,
+    source TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_ad_spend_video ON ad_spend(slideshow_id);
+  CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    level TEXT NOT NULL,
+    source TEXT NOT NULL,
+    message TEXT NOT NULL,
+    ref TEXT,
+    data_json TEXT,
+    acknowledged_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_alerts_open ON alerts(acknowledged_at, at);
+  ALTER TABLE slideshows ADD COLUMN winner_status TEXT;
+  ALTER TABLE slideshows ADD COLUMN winner_json TEXT;
+  `,
 ];
 
 export class Db {

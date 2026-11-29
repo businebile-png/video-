@@ -56,6 +56,14 @@ export const AutopilotSchema = z.object({
   objective: z.enum(['ventes', 'clics', 'vues', 'abonnes']).default('ventes'),
   abTests: z.boolean().default(true),
   winners: z.boolean().default(true),
+  /** Global caps of the engine, on top of each account's own caps. */
+  maxGenerationsPerDay: z.number().int().min(0).max(250).default(6),
+  maxGenerationsPerMonth: z.number().int().min(0).max(5000).default(120),
+  maxPublicationsPerDay: z.number().int().min(0).max(50).default(8),
+  /** Every new video waits for a human « approve » before it can be scheduled (manual validation). */
+  requireValidation: z.boolean().default(false),
+  /** New concepts reuse the winners' mechanisms (never their words). */
+  replicateWinners: z.boolean().default(true),
   updatedAt: z.string().optional(),
 });
 export type Autopilot = z.infer<typeof AutopilotSchema>;
@@ -77,6 +85,20 @@ export function spent(db: Db, now = new Date()): {day: number; month: number} {
   const month = now.toISOString().slice(0, 7);
   const q = (prefix: string) => db.get<{s: number | null}>('SELECT SUM(cost_eur) AS s FROM provider_calls WHERE substr(at, 1, ?) = ?', prefix.length, prefix)?.s ?? 0;
   return {day: q(day), month: q(month)};
+}
+
+/** Videos created by the machine today and this month (any status but rejected), for the generation caps. */
+export function generations(db: Db, now = new Date()): {day: number; month: number} {
+  const day = now.toISOString().slice(0, 10);
+  const month = now.toISOString().slice(0, 7);
+  const q = (prefix: string) => db.get<{n: number}>("SELECT COUNT(*) AS n FROM slideshows WHERE kind = 'video' AND status != 'rejected' AND substr(created_at, 1, ?) = ?", prefix.length, prefix)?.n ?? 0;
+  return {day: q(day), month: q(month)};
+}
+
+/** Room left under the generation caps. */
+export function generationRoom(db: Db, ap = autopilot(db), now = new Date()): number {
+  const g = generations(db, now);
+  return Math.max(0, Math.min(ap.maxGenerationsPerDay - g.day, ap.maxGenerationsPerMonth - g.month));
 }
 
 /** Room left in the autopilot budget; production with a paid provider is refused when it is spent. */

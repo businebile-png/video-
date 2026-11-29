@@ -154,6 +154,12 @@ export function createHandler(db: Db, cfg: AppConfig) {
             return send(res, 200, vdata.audioStudio(db, cfg));
           case 'videos':
             return seg[1] ? send(res, 200, vdata.videoDetail(db, seg[1])) : send(res, 200, vdata.videosPage(db, cfg));
+          case 'classements':
+            return send(res, 200, (await import('./engine-data.js')).rankingsPage(db, cfg));
+          case 'gagnantes-lib':
+            return send(res, 200, (await import('./engine-data.js')).winnersLibraryPage(db));
+          case 'moteur':
+            return send(res, 200, await (await import('./engine-data.js')).enginePage(db));
         }
         return send(res, 404, {error: 'route inconnue'});
       }
@@ -197,6 +203,8 @@ export function createHandler(db: Db, cfg: AppConfig) {
           return send(res, 200, await ab.createExperiment(db, cfg, b.base, {dimensions: b.dimensions}));
         }
         case 'generate': {
+          // Slideshow generator stopped (29/11/2026): real videos only (Générateur vidéo / Moteur viral).
+          if (!b.carrouselQuandMeme) return send(res, 410, {error: 'Générateur de carrousels arrêté : seules de vraies vidéos sont produites (page Générateur vidéo).'});
           const job = startJob('generate', async (progress) => {
             progress('génération');
             const r = await generate(db, cfg, {...b, quantity: Number(b.quantity ?? 5), slides: b.slides ? Number(b.slides) : undefined});

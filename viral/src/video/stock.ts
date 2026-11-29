@@ -126,12 +126,19 @@ async function searchPexels(db: Db, query: string, key: string, opts: {perPage?:
 }
 
 /** Best clip for a scene: long enough, sharp enough, vertical if possible, no person when the product is mentioned, not used recently. */
-export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: '9:16' | '1:1' | '16:9'; noPeople: boolean; avoid: Set<string>; rand: () => number; query?: string}): StockClip | null {
+export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: '9:16' | '1:1' | '16:9'; noPeople: boolean; avoid: Set<string>; rand: () => number; query?: string; minRelevance?: number}): StockClip | null {
   // Relevance: share of the search words found in the clip's tags (Pixabay often returns loosely related clips).
   const words = (opts.query ?? '').toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-  const relevance = (c: StockClip) => (!words.length || !c.tags.length ? 0.5 : words.filter((w) => c.tags.some((t) => t.includes(w) || w.includes(t))).length / words.length);
+  // Whole words only (« red » must not match « credit », nor « car » match « card »); plurals and close forms allowed.
+  const same = (w: string, t: string) => t === w || (t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 2 && (t.startsWith(w) || w.startsWith(t)));
+  const relevance = (c: StockClip) => {
+    if (!words.length || !c.tags.length) return 0.5;
+    const tagWords = c.tags.flatMap((t) => t.split(/[\s-]+/)).filter(Boolean);
+    return words.filter((w) => tagWords.some((t) => same(w, t))).length / words.length;
+  };
+  const minRel = opts.minRelevance ?? 0.5;
   const scored = clips
-    .filter((c) => !words.length || !c.tags.length || relevance(c) >= 0.5)
+    .filter((c) => !words.length || (!c.tags.length ? minRel <= 0.5 : relevance(c) >= minRel))
     .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
     .filter((c) => !unsafeTags(c.tags))

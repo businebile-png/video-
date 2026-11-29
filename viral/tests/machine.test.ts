@@ -118,9 +118,11 @@ describe('STOP GLOBAL et autopilote', () => {
     expect(() => setAutopilot(db, {videosPerDay: 500})).toThrow();
     let t = await brainTick(db, cfg, {dryRun: true});
     expect(t.plan.some((p) => p.agent === 'script-writer')).toBe(false);
-    setAutopilot(db, {enabled: true, videosPerDay: 2});
+    setAutopilot(db, {enabled: true, videosPerDay: 2, maxGenerationsPerDay: 3});
     t = await brainTick(db, cfg, {dryRun: true});
-    expect(t.plan.find((p) => p.agent === 'script-writer')?.tache).toMatch(/2 vidéo/);
+    // The 13 steps of the engine, in order; production only when the autopilot is on, within the generation caps.
+    expect(t.plan.map((p) => p.tache.split('.')[0])).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+    expect(t.plan.find((p) => p.agent === 'script-writer')?.raison).toMatch(/reste 3 génération/);
     setStop(db, false);
   });
 });
