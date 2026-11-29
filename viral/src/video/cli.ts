@@ -444,8 +444,14 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
           let planned: unknown = null;
           if (flags.schedule) {
             if (to.provider === 'zernio') await syncRemote(db).catch(() => null);
-            // Never the same content on two accounts within 24 h: the copy goes out at least a day after its source.
-            const srcSlot = db.get<{t: string | null}>("SELECT MIN(scheduled_for) AS t FROM schedule WHERE slideshow_id = ? AND status != 'cancelled'", src)?.t;
+            // Never the same content on two accounts within 24 h: the copy goes out at least a day after its source and
+            // after every other copy of it (another network may already have one).
+            // Same rows as the scheduler's 24 h check: same content on another account, not cancelled.
+            const srcSlot = db.get<{t: string | null}>(
+              "SELECT MAX(h.scheduled_for) AS t FROM schedule h JOIN slideshows s ON s.id = h.slideshow_id WHERE s.content_hash = (SELECT content_hash FROM slideshows WHERE id = ?) AND h.account_id != ? AND h.status != 'cancelled'",
+              src,
+              to.id,
+            )?.t;
             const after = Math.max(start.getTime(), Date.now(), srcSlot ? Date.parse(srcSlot) + 24 * 3_600_000 + 5 * 60_000 : 0);
             const at = nextSlot(db, cfg, to, new Date(after));
             const sch = schedule(db, cfg, a.id, at ?? undefined);
