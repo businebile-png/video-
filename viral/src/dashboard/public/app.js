@@ -35,7 +35,7 @@
     ['moteur', 'Moteur viral', 'Composition en 7 temps, moteurs vidéo et voix, autopilote en 13 étapes, alertes'],
     ['classements', 'Classements', 'Classement général, commercial (net des coûts) et créatif'],
     ['gagnantes-lib', 'Bibliothèque des gagnantes', 'Lecteur, script, storyboard, statistiques, historique, variantes et tests'],
-    ['autopilote', 'Autopilote', 'Cerveau central, 12 agents, budgets et STOP global'],
+    ['autopilote', 'Autopilote', '13 étapes, 12 agents, budgets, plafonds, validation manuelle et STOP global'],
     ['comptes', 'Comptes connectés', 'Un tableau de bord par compte'],
     ['concurrence', 'Veille concurrentielle', 'Ce qui marche dans la niche'],
     ['tendances', 'Tendances virales', 'Sujets, accroches et hashtags qui montent'],
@@ -504,13 +504,17 @@
           <tr><td>Langues</td><td><input id="ap-lang" value="${esc(ap.languages.join(','))}"></td></tr>
           <tr><td>Budget par jour / par mois (€)</td><td><input id="ap-bd" type="number" min="0" step="0.5" value="${ap.budgetDailyEur}" style="width:80px"> / <input id="ap-bm" type="number" min="0" step="1" value="${ap.budgetMonthlyEur}" style="width:80px"></td></tr>
           <tr><td>Objectif</td><td><select id="ap-obj">${['ventes', 'clics', 'vues', 'abonnes'].map((o) => `<option ${o === ap.objective ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>
-          <tr><td>Tests A/B · variantes des gagnantes</td><td><select id="ap-ab"><option value="true" ${ap.abTests ? 'selected' : ''}>tests oui</option><option value="false" ${!ap.abTests ? 'selected' : ''}>tests non</option></select> <select id="ap-win"><option value="true" ${ap.winners ? 'selected' : ''}>gagnantes oui</option><option value="false" ${!ap.winners ? 'selected' : ''}>gagnantes non</option></select></td></tr>
+          <tr><td>Tests A/B · variantes des gagnantes</td><td><select id="ap-ab"><option value="true" ${ap.abTests ? 'selected' : ''}>tests oui</option><option value="false" ${!ap.abTests ? 'selected' : ''}>tests non</option></select> <select id="ap-win"><option value="true" ${ap.winners ? 'selected' : ''}>gagnantes oui</option><option value="false" ${!ap.winners ? 'selected' : ''}>gagnantes non</option></select> <select id="ap-rep"><option value="true" ${ap.replicateWinners !== false ? 'selected' : ''}>réplication oui</option><option value="false" ${ap.replicateWinners === false ? 'selected' : ''}>réplication non</option></select></td></tr>
+          <tr><td>Validation manuelle de chaque vidéo</td><td><select id="ap-val"><option value="false" ${!ap.requireValidation ? 'selected' : ''}>non (réglage de chaque compte)</option><option value="true" ${ap.requireValidation ? 'selected' : ''}>oui, toujours</option></select></td></tr>
+          <tr><td>Générations max par jour / par mois</td><td><input id="ap-gd" type="number" min="0" max="250" value="${ap.maxGenerationsPerDay ?? 6}" style="width:80px"> / <input id="ap-gm" type="number" min="0" max="5000" value="${ap.maxGenerationsPerMonth ?? 120}" style="width:80px"></td></tr>
+          <tr><td>Publications max par jour (tous comptes)</td><td><input id="ap-pd" type="number" min="0" max="50" value="${ap.maxPublicationsPerDay ?? 8}" style="width:80px"></td></tr>
         </table>
+        <p class="small">Chaque passage suit les 13 étapes du moteur : concurrents, tendances, opportunités, concepts, production, qualité, tests, publication selon les autorisations, statistiques, classement, gagnantes, nouvelles variantes, optimisation commerciale.</p>
         <p class="small">Dépensé aujourd’hui : ${fmt(d.depenses.day)} € · ce mois : ${fmt(d.depenses.month)} € (appels enregistrés). Budget 0 € = fournisseurs gratuits uniquement.</p>
         <button class="btn" id="ap-save" ${RO ? 'disabled' : ''}>Enregistrer</button> <button class="btn" id="brain-go" ${RO || d.stop.active ? 'disabled' : ''}>Lancer un passage maintenant</button> <span id="brain-job" class="small"></span>
         <p class="small">Dernier passage du cerveau : ${dt(d.dernier_passage)}. La tâche planifiée en lance un chaque matin.</p>
       </div>
-      <div class="card"><h2>Les 12 agents</h2><table><tr><th>Agent</th><th>Rôle</th><th>Dernier passage</th><th class="num">7 j</th></tr>${d.agents.map((a) => `<tr><td><b>${esc(a.nom)}</b></td><td class="small">${esc(a.role)}</td><td class="small">${a.dernier_passage ? `<span class="badge ${AGST[a.dernier_passage.status] || ''}">${esc(a.dernier_passage.status)}</span> ${dt(a.dernier_passage.started_at)}` : '—'}</td><td class="num">${fmt(a.sept_jours.reussis)}/${fmt(a.sept_jours.passages)}</td></tr>`).join('')}</table></div>
+      <div class="card"><h2>Les 12 agents (13 étapes)</h2><table><tr><th>Agent</th><th>Rôle</th><th>Dernier passage</th><th class="num">7 j</th></tr>${d.agents.map((a) => `<tr><td><b>${esc(a.nom)}</b></td><td class="small">${esc(a.role)}</td><td class="small">${a.dernier_passage ? `<span class="badge ${AGST[a.dernier_passage.status] || ''}">${esc(a.dernier_passage.status)}</span> ${dt(a.dernier_passage.started_at)}` : '—'}</td><td class="num">${fmt(a.sept_jours.reussis)}/${fmt(a.sept_jours.passages)}</td></tr>`).join('')}</table></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Journal commun des agents</h2><div class="scroll"><table><tr><th>Quand</th><th>Agent</th><th>État</th><th>Résultat</th></tr>${d.journal.map((j) => `<tr><td class="small">${dt(j.started_at)}</td><td>${esc(j.agent)}</td><td><span class="badge ${AGST[j.status] || ''}">${esc(j.status)}</span></td><td class="small">${j.error ? esc(j.error) : jsonBrief(j.resume)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucun passage enregistré</td></tr>'}</table></div></div>`;
   };
@@ -616,7 +620,7 @@
       }
       if (t.id === 'ap-save') {
         const lst = (id) => $(id).value.split(',').map((x) => x.trim()).filter(Boolean);
-        await post('/api/autopilot', {enabled: $('#ap-enabled').value === 'true', videosPerDay: Number($('#ap-per').value), accounts: lst('#ap-acc'), formats: lst('#ap-formats'), durations: lst('#ap-dur').map(Number), languages: lst('#ap-lang'), budgetDailyEur: Number($('#ap-bd').value), budgetMonthlyEur: Number($('#ap-bm').value), objective: $('#ap-obj').value, abTests: $('#ap-ab').value === 'true', winners: $('#ap-win').value === 'true'});
+        await post('/api/autopilot', {enabled: $('#ap-enabled').value === 'true', videosPerDay: Number($('#ap-per').value), accounts: lst('#ap-acc'), formats: lst('#ap-formats'), durations: lst('#ap-dur').map(Number), languages: lst('#ap-lang'), budgetDailyEur: Number($('#ap-bd').value), budgetMonthlyEur: Number($('#ap-bm').value), objective: $('#ap-obj').value, abTests: $('#ap-ab').value === 'true', winners: $('#ap-win').value === 'true', replicateWinners: $('#ap-rep').value === 'true', requireValidation: $('#ap-val').value === 'true', maxGenerationsPerDay: Number($('#ap-gd').value), maxGenerationsPerMonth: Number($('#ap-gm').value), maxPublicationsPerDay: Number($('#ap-pd').value)});
         toast('Autopilote enregistré');
         return route();
       }
