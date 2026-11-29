@@ -15,7 +15,8 @@ Usine vidéo et moteur audio : [docs/USINE-VIDEO.md](docs/USINE-VIDEO.md).
 ANALYSER → CLASSER → CONCEVOIR (7 temps) → PRODUIRE → CONTRÔLER → TESTER → PUBLIER → MESURER → GAGNANTES → RÉPLIQUER
 ```
 
-Tableau de bord (copie en lecture seule, privée) : https://claude.ai/artifact/WX1m3a9TPo7qvSub7mjfX9
+Tableau de bord du moteur viral (copie en lecture seule, privée) : https://claude.ai/artifact/XesbSZK9HCcmLGY3FvEsSR
+(ancienne copie, avant le moteur viral : https://claude.ai/artifact/WX1m3a9TPo7qvSub7mjfX9)
 
 ## Ce que fait chaque partie
 
