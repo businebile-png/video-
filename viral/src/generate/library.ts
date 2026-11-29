@@ -3,6 +3,7 @@ import path from 'node:path';
 import {PATHS} from '../core/paths.js';
 import {normalize} from '../core/text.js';
 import type {GenStructure} from './types.js';
+import type {AppConfig} from '../core/config.js';
 
 export interface LibItem {
   title: string;
@@ -55,6 +56,20 @@ export function loadLibrary(dir = PATHS.library): Library {
   const lib: Library = {topics, hooks: hooks.templates, topicHooks: hooks.topicHooks ?? {}, subtitles: hooks.subtitles, ctas};
   if (dir === PATHS.library) cached = lib;
   return lib;
+}
+
+/** Name of a topic as shown on screen: the niche label, else the library label, else the id in words (never a raw slug). */
+export function topicLabel(cfg: Pick<AppConfig, 'niche'>, id: string): string {
+  const own = cfg.niche.topics.find((t) => t.id === id)?.label;
+  if (own) return own;
+  try {
+    const fromLib = loadLibrary().topics.find((t) => t.id === id)?.label;
+    if (fromLib) return fromLib;
+  } catch {
+    // no library on disk: the readable id below
+  }
+  const words = id.replace(/[-_]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : id;
 }
 
 /** Number of content items a topic can provide for a structure (0 = structure not available). */

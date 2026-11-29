@@ -12,6 +12,7 @@ import {rng} from '../core/util.js';
 import {buildCaption, pickHashtags} from './captions.js';
 import {STRUCTURES, type GenerateRequest, type SlideshowDraft, type Slide} from './types.js';
 import type {AiRouter} from '../ai/router.js';
+import {topicLabel} from './library.js';
 
 /**
  * AI engine: one prompt per batch of up to 5 slideshows, built from the account, the niche, the patterns the
@@ -147,7 +148,7 @@ export function draftsFromAi(db: Db, cfg: AppConfig, account: Account, req: Gene
       accountId: account.id,
       platform: account.platform,
       topic,
-      topicLabel: cfg.niche.topics.find((t) => t.id === topic)?.label ?? topic,
+      topicLabel: topicLabel(cfg, topic),
       structure: s.structure,
       hookType: s.hookType,
       hook: s.hook,

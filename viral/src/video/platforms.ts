@@ -5,6 +5,7 @@ import {truncate} from '../core/text.js';
 import {nowIso, parseJson} from '../core/util.js';
 import {assetsOf} from './media.js';
 import type {VideoScript, VideoSpec} from './types.js';
+import {topicLabel} from '../generate/library.js';
 
 /**
  * Publication profiles (TikTok, Instagram Reels, YouTube Shorts, Threads) and per-platform adaptation:
@@ -92,6 +93,10 @@ export function adaptProject(db: Db, cfg: AppConfig, sourceId: string, targetAcc
     cta.narration = cta.narration.replace(oldCta ?? '', profile.cta);
   }
   copy.script.cta = profile.cta;
+  // The topic chip shows the topic's readable name: older sources carried the raw id (e.g. systeme-io-gratuit).
+  const label = topicLabel(cfg, copy.script.topic || src.topic);
+  for (const s of copy.script.scenes) if (s.text.label && (s.text.label === copy.script.topicLabel || s.text.label === src.topic)) s.text.label = label;
+  copy.script.topicLabel = label;
   copy.profile = profileId(cfg, target);
   const revoice = oldCta !== profile.cta || videoSettings(target).voice.id !== spec.voice.id;
   copy.production = {steps: {}, notes: [`Adaptation de ${sourceId} pour ${target.platform} @${target.handle}`], ...(revoice ? {sourceVoice: spec.production?.voice} : {voice: spec.production?.voice}), visuals: spec.production?.visuals} as any;

@@ -15,6 +15,7 @@ import {adaptProject} from './platforms.js';
 import {exportVideo} from './export.js';
 import type {Aspect, DurationTarget, VideoFormatId} from './types.js';
 import type {Slide, SlideshowDraft} from '../generate/types.js';
+import {topicLabel} from '../generate/library.js';
 
 export const VIDEO_HELP = `
   Vidéos        video:formats · video:providers (essais réels des voix, banques d'images, moteurs IA)
@@ -141,7 +142,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
             const items = slides.filter((x) => x.kind === 'item').length;
             const format: VideoFormatId = row.structure === 'liste' && items === 5 ? 'top5' : FORMAT[row.structure] ?? 'educatif';
             const duration = (format === 'documentaire' || format === 'storytelling' ? 45 : 30) as DurationTarget;
-            const draft: SlideshowDraft = {accountId: target.id, platform: target.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
+            const draft: SlideshowDraft = {accountId: target.id, platform: target.platform, topic: row.topic, topicLabel: topicLabel(cfg, row.topic), structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
             db.run('UPDATE slideshows SET account_id = ?, platform = ? WHERE id = ?', target.id, target.platform, id);
             createProject(db, cfg, draft, {format, duration, voice: (flags.voice as string) ?? videoSettings(target).voice.id, visuals: format === 'faits' ? 'motion' : 'stock'}, id);
             const steps = await produce(id);
@@ -177,7 +178,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
         accountId: row.account_id,
         platform: row.platform,
         topic: row.topic,
-        topicLabel: cfg.niche.topics.find((t) => t.id === row.topic)?.label ?? row.topic,
+        topicLabel: topicLabel(cfg, row.topic),
         structure: row.structure,
         hookType: row.hook_type,
         hook: row.hook,
@@ -253,7 +254,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
         const slides = parseJson<Slide[]>(row.slides_json, []);
         const old = parseJson<any>(row.video_json, {});
         const account = getAccount(db, row.account_id);
-        const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
+        const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: topicLabel(cfg, row.topic), structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
         const wasStatus = row.status;
         createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:voix-main`}, id);
         keepLook(id, old.template ?? row.template);
@@ -359,7 +360,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
           const sched = db.get("SELECT * FROM schedule WHERE slideshow_id = ? AND status IN ('planned', 'queued_remote', 'deferred') ORDER BY scheduled_for LIMIT 1", id);
           if (sched && Date.parse(sched.scheduled_for) < Date.now() + 45 * 60_000) throw new Error('publication dans moins de 45 minutes : laissée telle quelle');
           oldStillOut = !!sched && sched.status === 'queued_remote';
-          const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: cfg.niche.topics.find((x) => x.id === row.topic)?.label ?? row.topic, structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
+          const draft: SlideshowDraft = {accountId: account.id, platform: account.platform, topic: row.topic, topicLabel: topicLabel(cfg, row.topic), structure: row.structure, hookType: row.hook_type, hook: row.hook, title: row.title, template: row.template, format: '9:16', tone: row.tone ?? 'direct', style: row.style ?? row.template, language: row.language ?? 'fr', slides, caption: row.caption ?? '', hashtags: parseJson<string[]>(row.hashtags_json, []), cta: row.cta ?? '', factIds: parseJson<string[]>(row.fact_ids_json, []), engine: row.engine ?? 'composer'};
           db.run("UPDATE slideshows SET status = 'draft', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
           createProject(db, cfg, draft, {format: old.format ?? 'educatif', duration: old.duration ?? 30, voice: (flags.voice as string) ?? videoSettings(account).voice.id, visuals: old.visuals ?? 'stock', seed: `${id}:redo`}, id);
           keepLook(id, old.template ?? row.template);

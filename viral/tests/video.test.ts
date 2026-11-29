@@ -18,6 +18,10 @@ import {composeBatch} from '../src/generate/composer.js';
 import {getAccount} from '../src/core/accounts.js';
 import {findForbidden} from '../src/qc/rules.js';
 import {tmpDb} from './helpers.js';
+import {topicLabel} from '../src/generate/library.js';
+import {adaptProject} from '../src/video/platforms.js';
+import {generate} from '../src/generate/generate.js';
+import {AiRouter} from '../src/ai/router.js';
 import type {WordTiming} from '../src/video/types.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'viral-video-'));
@@ -90,6 +94,25 @@ describe('scripts vidéo', () => {
     const all = s.scenes.map((x) => x.narration).join(' ');
     expect(findForbidden(all)).toEqual([]);
     expect(/carrousel|slide/i.test(all)).toBe(false);
+  });
+  it('montrent le nom lisible du sujet dans le badge, jamais son identifiant technique (copies comprises)', async () => {
+    const {db, cfg} = tmpDb();
+    expect(topicLabel(cfg, 'systeme-io')).toBe('Systeme.io');
+    expect(topicLabel(cfg, 'systeme-io-gratuit')).toBe('Plan gratuit de Systeme.io');
+    expect(topicLabel(cfg, 'sujet-inconnu-test')).toBe('Sujet inconnu test');
+    // An older source carrying the raw id in its chip: its copy for another network shows the readable name.
+    const acc = getAccount(db, 'tiktok-12eure21');
+    const [d] = composeBatch(db, cfg, acc, {accountId: acc.id, quantity: 1, seed: 'badge'});
+    const script = scriptFromDraft({...d, topic: 'systeme-io-gratuit', topicLabel: 'systeme-io-gratuit'}, {format: 'educatif', duration: 30, cta: 'Lien en bio', linkHint: 'bio', seed: 'b'});
+    expect(script.scenes[0].text.label).toBe('systeme-io-gratuit');
+    const r = await generate(db, cfg, {accountId: acc.id, quantity: 1, seed: 'badge'}, new AiRouter(db, cfg, {}));
+    const src = r.slideshowIds[0];
+    db.run("UPDATE slideshows SET kind = 'video', topic = 'systeme-io-gratuit', video_json = ? WHERE id = ?", JSON.stringify({script, voice: {id: 'estelle'}, template: 'minimaliste', production: {}}), src);
+    const copy = adaptProject(db, cfg, src, 'youtube-zzetu');
+    const spec = JSON.parse(db.get('SELECT video_json FROM slideshows WHERE id = ?', copy.id).video_json);
+    expect(spec.script.topicLabel).toBe('Plan gratuit de Systeme.io');
+    expect(spec.script.scenes.find((x: any) => x.role === 'hook').text.label).toBe('Plan gratuit de Systeme.io');
+    expect(JSON.stringify(spec.script.scenes)).not.toContain('"systeme-io-gratuit"');
   });
   it('13 formats, chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
     expect(Object.keys(VIDEO_FORMATS).length).toBe(13);
