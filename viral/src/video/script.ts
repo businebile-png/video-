@@ -230,6 +230,7 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
   const kept = scenes.filter((s) => s.role === 'point' || s.role === 'compare');
   const k = kept.length;
   if (!countdown) kept.forEach((s, i) => s.text.number !== undefined && (s.text.number = i + 1));
+  if (!countdown) orderedTitles(kept);
   let hookText = d.hook;
   if (k && k < n) {
     hookText = recount(d.hook, n, k);
@@ -268,6 +269,24 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
 }
 
 /** Replaces a stated count (digits or words) when fewer points are kept, so nothing announced is missing. */
+/**
+ * Titles that carry their own order (« E-mail 3 : … », « Étape 2 : … ») follow the points kept: after a point was
+ * removed for the duration, E-mail 1, 3, 4, 5 become E-mail 1, 2, 3, 4 (title and narration).
+ */
+export function orderedTitles(points: Array<{text: {title?: string}; narration: string}>): void {
+  const ORD = /^(E-mail|Mail|Étape|Jour|Semaine|Mois)\s+(\d+)(\s*:)/i;
+  const ords = points.map((s) => (s.text.title ?? '').match(ORD));
+  if (ords.length < 2 || !ords.every(Boolean)) return;
+  const first = Number(ords[0]![2]);
+  points.forEach((s, i) => {
+    const m = ords[i]!;
+    const now = String(first + i);
+    if (m[2] === now) return;
+    s.text.title = s.text.title!.replace(ORD, `${m[1]} ${now}${m[3]}`);
+    if (s.narration) s.narration = s.narration.replace(new RegExp(`(^|[^\\p{L}\\d])${m[1]}\\s+${m[2]}(?!\\d)`, 'iu'), `$1${m[1]} ${now}`);
+  });
+}
+
 export function recount(text: string, from: number, to: number): string {
   if (from === to) return text;
   const word = NUM_WORDS[from];

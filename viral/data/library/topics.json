@@ -227,7 +227,7 @@
       "vars": {"sujet": "tes automatisations", "theme": "l'automatisation", "objet": "une automatisation", "action": "automatiser ton business sans t'y perdre", "probleme": "tu fais encore tout à la main", "public": "tu manques de temps"},
       "definition": {"title": "Une automatisation, c'est quoi ?", "body": "Une règle : « quand il se passe ceci, fais cela ». Par exemple : quand quelqu'un s'inscrit, envoie-lui l'e-mail de bienvenue."},
       "tips": [
-        {"title": "Le bienvenue automatique", "body": "Inscription → e-mail de bienvenue avec le cadeau promis."},
+        {"title": "Le message de bienvenue automatique", "body": "Inscription → e-mail de bienvenue avec le cadeau promis."},
         {"title": "Classer tes contacts", "body": "Inscription sur une page précise → une étiquette « intéressé par ce sujet »."},
         {"title": "L'accès après l'achat", "body": "Paiement → accès au produit et e-mail de confirmation."},
         {"title": "Les rappels de webinaire", "body": "Inscription au webinaire → rappels avant le direct."},

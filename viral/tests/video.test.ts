@@ -5,7 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {buildCaptions, buildTimeline} from '../src/video/timeline.js';
 import {splitSentences, alignWords, frenchNumber, spokenTokens, voiceChain} from '../src/video/voice.js';
-import {videoWording, withoutLinkMention, scriptFromDraft, spokenHook, speakable} from '../src/video/script.js';
+import {videoWording, withoutLinkMention, scriptFromDraft, spokenHook, speakable, orderedTitles} from '../src/video/script.js';
 import {composeMusic, musicCandidates, musicGrid, MUSIC_CATEGORIES} from '../src/video/music.js';
 import {placeSfx, sfxFile} from '../src/video/sfx.js';
 import {readWav, writeWav, envelope} from '../src/video/wav.js';
@@ -141,6 +141,24 @@ describe('scripts vidéo', () => {
     const clip = (id: string, tags: string[], width = 1080, height = 1920): StockClip => ({provider: 'pixabay', id, pageUrl: '', author: '', authorUrl: '', tags, duration: 15, width, height, url: ''} as StockClip);
     const chosen = pickClip([clip('arme', ['gears', 'technology', 'army', 'gun']), clip('ok', ['gears', 'technology', 'machine'], 1920, 1080)], {minSeconds: 4, aspect: '9:16', noPeople: false, avoid: new Set(), rand: () => 0.5, query: 'gears technology'});
     expect(chosen?.id).toBe('ok');
+  });
+  it('renumérotent les titres ordonnés quand un point a été retiré (E-mail 1, 3, 4, 5 → 1, 2, 3, 4)', () => {
+    const pts = [
+      {text: {title: 'E-mail 1 : la livraison'}, narration: 'E-mail 1 : la livraison.'},
+      {text: {title: 'E-mail 3 : un conseil utile'}, narration: 'E-mail 3 : un conseil utile. Une astuce.'},
+      {text: {title: 'E-mail 5 : ton offre'}, narration: 'Et le plus important. E-mail 5 : ton offre.'},
+      {text: {title: 'Étape 9 : rien'}, narration: 'Étape 9 : rien.'},
+    ];
+    orderedTitles(pts.slice(0, 3));
+    expect(pts.slice(0, 3).map((p) => p.text.title)).toEqual(['E-mail 1 : la livraison', 'E-mail 2 : un conseil utile', 'E-mail 3 : ton offre']);
+    expect(pts[2].narration).toBe('Et le plus important. E-mail 3 : ton offre.');
+    const steps = [{text: {title: 'Étape 1 : choisir'}, narration: 'Étape 1 : choisir.'}, {text: {title: 'Étape 3 : tester'}, narration: 'Puis. Étape 3 : tester.'}];
+    orderedTitles(steps);
+    expect(steps[1].narration).toBe('Puis. Étape 2 : tester.');
+    // Titles without their own order are left alone.
+    const plain = [{text: {title: 'Un titre'}, narration: 'Un titre.'}, {text: {title: 'E-mail 4 : x'}, narration: 'E-mail 4 : x.'}];
+    orderedTitles(plain);
+    expect(plain[1].text.title).toBe('E-mail 4 : x');
   });
   it('13 formats, chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
     expect(Object.keys(VIDEO_FORMATS).length).toBe(13);
