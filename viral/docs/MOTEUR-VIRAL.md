@@ -146,4 +146,4 @@ Une première version de la troisième vidéo répétait trois fois le même fai
 | Clics par vidéo sur TikTok / Reels / Shorts | partiel | pas de lien cliquable dans ces publications : attribution au compte (lien de bio) sauf lien propre à la vidéo (SmartLink, page de lien) |
 | Ventes et commissions Systeme.io | import manuel | pas d'API publique pour les affiliés : export CSV du tableau de bord ou saisie |
 | 50 000 vidéos analysées | partiel | limité par les crédits Firecrawl et l'absence de clé YouTube Data API |
-| Vidéos programmées avant le 29/11 | ancien moteur | les 58 vidéos déjà programmées gardent leur montage ; les nouvelles suivent la composition en 7 temps |
+| Vidéos programmées avant le 29/11 | ancien moteur | les 60 publications déjà programmées (27 TikTok, 14 YouTube, 19 Instagram) gardent leur montage ; les nouvelles suivent la composition en 7 temps |
