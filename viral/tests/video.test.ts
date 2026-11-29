@@ -123,6 +123,8 @@ describe('scripts vidéo', () => {
     expect(unsafeTags(['army', 'camouflage', 'machine gun', 'technology', 'gear'])).toBe(true);
     expect(unsafeTags(['cross', 'religious symbol', 'clouds'])).toBe(true);
     expect(unsafeTags(['laptop', 'office', 'deadline', 'workflow'])).toBe(false);
+    expect(unsafeTags(['subscribe', 'youtube', 'button', 'green screen'])).toBe(true);
+    expect(unsafeTags(['marketing', 'doodle', 'idea'])).toBe(false);
     const clip = (id: string, tags: string[], width = 1080, height = 1920): StockClip => ({provider: 'pixabay', id, pageUrl: '', author: '', authorUrl: '', tags, duration: 15, width, height, url: ''} as StockClip);
     const chosen = pickClip([clip('arme', ['gears', 'technology', 'army', 'gun']), clip('ok', ['gears', 'technology', 'machine'], 1920, 1080)], {minSeconds: 4, aspect: '9:16', noPeople: false, avoid: new Set(), rand: () => 0.5, query: 'gears technology'});
     expect(chosen?.id).toBe('ok');

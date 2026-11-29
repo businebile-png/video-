@@ -31,7 +31,9 @@ const PEOPLE = /\b(person|people|woman|women|man|men|girl|boy|child|children|fac
 // Scenes off-limits in an advertising video: weapons, armed forces, violence, crime, religious or political symbols,
 // adult content, drugs, alcohol, death. Tags only: a clip without tags is judged on its search words.
 const UNSAFE = /\b(army|armed|military|soldiers?|troops?|war|warfare|weapons?|guns?|rifles?|pistols?|machine ?guns?|turrets?|tanks?|camouflage|missiles?|bombs?|explosions?|grenades?|ammunition|bullets?|battles?|battlefield|combat|fight\w*|violen\w*|police|prison|jail|blood\w*|knife|knives|swords?|hunt\w*|crime|criminal|terror\w*|riot|protest\w*|smok\w*|cigarettes?|drugs?|syringe|alcohol|beer|wine|whiske?y|vodka|nude|naked|bikini|sexy|lingerie|death|dead|funeral|cemetery|graves?|skull|accident|injur\w*|religio\w*|christian\w*|cross|crucifix|church|mosque|temple|bible|quran|prayer|praying|flags?|politic\w*)\b/i;
-export const unsafeTags = (tags: string[]) => UNSAFE.test(tags.join(' '));
+// Material made for editing, not for showing as is: green screens, overlays, platform buttons and logos.
+const OVERLAY = /\b(green ?screen|chroma\w*|blue ?screen|subscribe\w*|like button|notification bell|youtube|instagram|tiktok|facebook|twitter|whatsapp|snapchat|logos?|watermark|lower third|overlay|alpha channel|countdown|intro|outro|template|placeholder)\b/i;
+export const unsafeTags = (tags: string[]) => UNSAFE.test(tags.join(' ')) || OVERLAY.test(tags.join(' '));
 const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghini|ferrari|yacht|jet|villa|watch|rolex|banknote|coins?)\b/i;
 
 function cacheFile(provider: string, params: Record<string, string>): string {
@@ -132,7 +134,7 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
     .filter((c) => !words.length || !c.tags.length || relevance(c) >= 0.5)
     .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
-    .filter((c) => !UNSAFE.test(c.tags.join(' ')))
+    .filter((c) => !unsafeTags(c.tags))
     .filter((c) => !(opts.noPeople && PEOPLE.test(c.tags.join(' '))))
     .map((c) => {
       const vertical = c.height > c.width;
