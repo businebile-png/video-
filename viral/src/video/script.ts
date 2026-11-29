@@ -196,10 +196,10 @@ export function scriptFromDraft(d0: SlideshowDraft, opts: ScriptOptions): VideoS
     const brand = /^systeme\.?io$/i.test(cta.product.title.trim());
     const lead = brand ? '' : cta.product.title.replace(/[.:!]+$/, '').trim();
     // « Envie de tester ? Systeme.io… » (a question or an exclamation is not followed by a comma).
-    const spoken = lead ? `${lead}${/[?!]$/.test(lead) ? ' ' : ', '}${productText}` : productText;
+    const spoken = lead ? (/[?!]$/.test(lead) ? `${lead} ${productText}` : `${lead}, ${afterComma(productText)}`) : productText;
     push('product', 'product', endSentence(spoken), {label: lead || undefined, product: {title: 'Systeme.io', body: endSentence(productText)}, note: 'Lien affilié'}, cta.factIds ?? [], ['Systeme.io'], true);
   }
-  const engagement = [cta?.title, cta?.body].filter(Boolean).map((x) => endSentence(x!)).join(' ');
+  const engagement = joinSentence(cta?.title, cta?.body);
   push('cta', 'cta', `${endSentence(opts.cta)} ${engagement}`.trim(), {title: opts.cta, body: cta?.title ?? '', label: 'Publicité'}, [], [opts.linkHint], true);
 
   // Keep inside the word budget without inventing anything: shorten bodies, then drop middle points.
@@ -285,6 +285,22 @@ export function orderedTitles(points: Array<{text: {title?: string}; narration: 
     s.text.title = s.text.title!.replace(ORD, `${m[1]} ${now}${m[3]}`);
     if (s.narration) s.narration = s.narration.replace(new RegExp(`(^|[^\\p{L}\\d])${m[1]}\\s+${m[2]}(?!\\d)`, 'iu'), `$1${m[1]} ${now}`);
   });
+}
+
+/** A sentence continued after a comma: its first word loses its capital, unless it is a name (Systeme.io…) or an acronym. */
+export function afterComma(text: string): string {
+  const t = text.trim();
+  const first = t.split(/\s+/)[0] ?? '';
+  if (/^systeme/i.test(first) || /^[A-ZÀ-Ý0-9]{2,}\b/.test(first) || !/^[A-ZÀ-Ý][a-zà-ÿ'’-]*$/.test(first.replace(/[,.;:!?]+$/, ''))) return t;
+  return t[0].toLowerCase() + t.slice(1);
+}
+
+/** Title and body of an end card said together: a body starting in lower case continues the title's sentence. */
+export function joinSentence(title?: string, body?: string): string {
+  const a = (title ?? '').trim();
+  const b = (body ?? '').trim();
+  if (a && b && /^[a-zà-ÿ]/.test(b)) return endSentence(`${a.replace(/[.!?…]+$/, '')} ${b}`);
+  return [a, b].filter(Boolean).map((x) => endSentence(x)).join(' ');
 }
 
 export function recount(text: string, from: number, to: number): string {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {buildCaptions, buildTimeline} from '../src/video/timeline.js';
 import {splitSentences, alignWords, frenchNumber, spokenTokens, voiceChain} from '../src/video/voice.js';
-import {videoWording, withoutLinkMention, scriptFromDraft, spokenHook, speakable, orderedTitles} from '../src/video/script.js';
+import {videoWording, withoutLinkMention, scriptFromDraft, spokenHook, speakable, orderedTitles, afterComma, joinSentence} from '../src/video/script.js';
 import {composeMusic, musicCandidates, musicGrid, MUSIC_CATEGORIES} from '../src/video/music.js';
 import {placeSfx, sfxFile} from '../src/video/sfx.js';
 import {readWav, writeWav, envelope} from '../src/video/wav.js';
@@ -159,6 +159,15 @@ describe('scripts vidéo', () => {
     const plain = [{text: {title: 'Un titre'}, narration: 'Un titre.'}, {text: {title: 'E-mail 4 : x'}, narration: 'E-mail 4 : x.'}];
     orderedTitles(plain);
     expect(plain[1].text.title).toBe('E-mail 4 : x');
+  });
+  it('ne mettent ni majuscule après une virgule ni point au milieu d’une phrase', () => {
+    expect(afterComma('Avec une règle d’automatisation, Systeme.io envoie le cadeau.')).toBe('avec une règle d’automatisation, Systeme.io envoie le cadeau.');
+    expect(afterComma('La formule Startup de Systeme.io : 17 € par mois.')).toBe('la formule Startup de Systeme.io : 17 € par mois.');
+    expect(afterComma('Systeme.io réunit tunnels et e-mails.')).toBe('Systeme.io réunit tunnels et e-mails.');
+    expect(afterComma('PDF, vidéo ou e-mail.')).toBe('PDF, vidéo ou e-mail.');
+    expect(joinSentence('Envoie-le à quelqu’un', 'qui veut se lancer en ligne cette année.')).toBe('Envoie-le à quelqu’un qui veut se lancer en ligne cette année.');
+    expect(joinSentence('Et toi ?', 'Dis en commentaire ce qui te bloque le plus.')).toBe('Et toi ? Dis en commentaire ce qui te bloque le plus.');
+    expect(joinSentence('Abonne-toi', undefined)).toBe('Abonne-toi.');
   });
   it('13 formats, chacun avec son modèle, sa musique, ses transitions et son style de sous-titres', () => {
     expect(Object.keys(VIDEO_FORMATS).length).toBe(13);

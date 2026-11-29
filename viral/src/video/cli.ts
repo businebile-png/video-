@@ -382,6 +382,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
               if (!del.ok) throw new Error(`Zernio refuse de retirer l’ancienne version (HTTP ${del.status}) : vidéo refaite mais pas remplacée`);
               oldStillOut = false;
             } else if (pid.startsWith('metricool:')) {
+              db.run("UPDATE slideshows SET status = 'scheduled', updated_at = ? WHERE id = ?", new Date().toISOString(), id);
               planned = {creneau: sched.scheduled_for, note: `ancienne version chez Metricool (${pid}) : à remplacer avec le connecteur`};
             }
             if (!planned) {
