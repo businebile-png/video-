@@ -101,7 +101,10 @@ export function adaptProject(db: Db, cfg: AppConfig, sourceId: string, targetAcc
   const revoice = oldCta !== profile.cta || videoSettings(target).voice.id !== spec.voice.id;
   copy.production = {steps: {}, notes: [`Adaptation de ${sourceId} pour ${target.platform} @${target.handle}`], ...(revoice ? {sourceVoice: spec.production?.voice} : {voice: spec.production?.voice}), visuals: spec.production?.visuals} as any;
   // Its own look: another template of the target account (fonts, layout), with the target's colours and handle.
-  const pool = (target.brand.templates?.length ? target.brand.templates : ['minimaliste', 'educatif', 'business', 'liste', 'luxe', 'curiosite']).filter((t) => t !== spec.template);
+  // Never the source's template: when the target account has no other one, any other template (a copy must look different).
+  const ALL = ['minimaliste', 'educatif', 'business', 'liste', 'luxe', 'curiosite'];
+  const own = (target.brand.templates?.length ? target.brand.templates : ALL).filter((t) => t !== spec.template);
+  const pool = own.length ? own : ALL.filter((t) => t !== spec.template);
   copy.template = pool[Math.abs([...sourceId].reduce((h, c) => h * 31 + c.charCodeAt(0), 7)) % pool.length] ?? spec.template;
   const caption = withCredits(videoCaption(cfg, target, copy.script, profile), rights.credits, profile.captionMax);
   const id = `ss_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

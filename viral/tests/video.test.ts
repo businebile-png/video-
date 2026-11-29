@@ -114,6 +114,10 @@ describe('scripts vidéo', () => {
     expect(spec.script.topicLabel).toBe('Plan gratuit de Systeme.io');
     expect(spec.script.scenes.find((x: any) => x.role === 'hook').text.label).toBe('Plan gratuit de Systeme.io');
     expect(JSON.stringify(spec.script.scenes)).not.toContain('"systeme-io-gratuit"');
+    // The copy never takes the source's template, even when the target account only has that one (YouTube: business).
+    db.run("UPDATE slideshows SET template = 'business', video_json = json_set(video_json, '$.template', 'business') WHERE id = ?", src);
+    const copy2 = adaptProject(db, cfg, src, 'youtube-zzetu');
+    expect(db.get('SELECT template FROM slideshows WHERE id = ?', copy2.id)!.template).not.toBe('business');
     // The video check refuses a raw id on screen, and accepts readable labels.
     expect(rawLabels(script)).toEqual(['systeme-io-gratuit']);
     expect(rawLabels(spec.script)).toEqual([]);
