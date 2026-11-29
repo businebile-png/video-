@@ -109,7 +109,7 @@ describe('scripts vidéo', () => {
     const src = r.slideshowIds[0];
     db.run("UPDATE slideshows SET kind = 'video', topic = 'systeme-io-gratuit', video_json = ? WHERE id = ?", JSON.stringify({script, voice: {id: 'estelle'}, template: 'minimaliste', production: {}}), src);
     const copy = adaptProject(db, cfg, src, 'youtube-zzetu');
-    const spec = JSON.parse(db.get('SELECT video_json FROM slideshows WHERE id = ?', copy.id).video_json);
+    const spec = JSON.parse(db.get('SELECT video_json FROM slideshows WHERE id = ?', copy.id)!.video_json);
     expect(spec.script.topicLabel).toBe('Plan gratuit de Systeme.io');
     expect(spec.script.scenes.find((x: any) => x.role === 'hook').text.label).toBe('Plan gratuit de Systeme.io');
     expect(JSON.stringify(spec.script.scenes)).not.toContain('"systeme-io-gratuit"');

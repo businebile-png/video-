@@ -468,7 +468,10 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
       const pathm = await import('node:path');
       const {PATHS} = await import('../core/paths.js');
       const acc = getAccount(db, String(flags.account ?? 'instagram-12eu125'));
-      const rows = db.all("SELECT h.id AS sched, h.scheduled_for, s.id, s.caption, s.video_json FROM schedule h JOIN slideshows s ON s.id = h.slideshow_id WHERE h.account_id = ? AND h.status = 'planned' AND s.kind = 'video' ORDER BY h.scheduled_for", acc.id);
+      // --video <id>: that video only, also when it is already with Metricool (a redone version that replaces the post).
+      const rows = flags.video
+        ? db.all("SELECT h.id AS sched, h.scheduled_for, h.provider_post_id AS post, s.id, s.caption, s.video_json FROM schedule h JOIN slideshows s ON s.id = h.slideshow_id WHERE h.account_id = ? AND s.id = ? AND h.status NOT IN ('cancelled', 'failed') AND s.kind = 'video' ORDER BY h.scheduled_for", acc.id, String(flags.video))
+        : db.all("SELECT h.id AS sched, h.scheduled_for, s.id, s.caption, s.video_json FROM schedule h JOIN slideshows s ON s.id = h.slideshow_id WHERE h.account_id = ? AND h.status = 'planned' AND s.kind = 'video' ORDER BY h.scheduled_for", acc.id);
       const z = new ZernioPublisher(process.env.ZERNIO_API_KEY ?? null, cfg);
       const plan = [];
       for (const r of rows.slice(0, flags.max ? Number(flags.max) : rows.length)) {
@@ -478,7 +481,7 @@ export async function videoCommand(cmd: string, pos: string[], flags: Record<str
         const url = v.public_url ?? (await z.upload(pathm.join(PATHS.var, v.path), 'video/mp4'));
         db.run('UPDATE videos SET public_url = ? WHERE id = ?', url, v.id);
         const local = new Date(r.scheduled_for).toLocaleString('sv-SE', {timeZone: 'Europe/Paris'}).replace(' ', 'T');
-        plan.push({schedule: r.sched, video: r.id, date: local, url, ai: spec.voice?.mode === 'voix', text: r.caption});
+        plan.push({schedule: r.sched, video: r.id, date: local, url, ai: spec.voice?.mode === 'voix', text: r.caption, ...(r.post ? {remplace: r.post} : {})});
       }
       out(plan);
       return true;
