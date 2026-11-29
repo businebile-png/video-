@@ -405,6 +405,11 @@ export function buildConcept(o: ConceptOptions): Concept | null {
     }
   }
   if (!hookKind) return null;
+  // A fact the hook already states is not said again as the first item (verified facts topics).
+  if (angle === 'faits' && hookFacts.length && (items[0]?.factIds ?? []).some((f) => hookFacts.includes(f))) {
+    const more = itemsFor(t, angle, items.length + 1, rand).slice(1);
+    if (more.length >= 2) items.splice(0, items.length, ...more);
+  }
   // Story: the library's fictional character when there is one, else an « Imagine… » situation.
   let story: Concept['story'] = null;
   if (t.story) {
@@ -420,9 +425,10 @@ export function buildConcept(o: ConceptOptions): Concept | null {
   const curiosity = curiosityPool[Math.floor(rand() * curiosityPool.length)];
   const pay = payoffLine(ctx, hook);
   const payoff = `${PAYOFF_PREFIX[hookKind]} ${pay.text}`;
-  const product = t.productLine ?? GENERIC_BRIDGE;
+  // The bridge does not repeat the hook's fact (« 0 €, sans carte bancaire » said once is enough).
+  const product = t.productLine && !t.productLine.factIds.some((f) => hookFacts.includes(f)) ? t.productLine : GENERIC_BRIDGE;
   const lead = BRIDGE_LEADS[Math.floor(rand() * BRIDGE_LEADS.length)];
-  const mentionsFree = /gratuit/i.test(product.text);
+  const mentionsFree = /gratuit/i.test(product.text) || hookFacts.some((f) => f.startsWith('plan.free'));
   // After a colon the sentence goes on in lower case; a product line that does not name Systeme.io gets the name first.
   const productSentence = /systeme/i.test(product.text) ? lc(product.text) : `Systeme.io. ${cap(product.text)}`;
   const bridgeText = `${lead} ${productSentence}${mentionsFree ? '' : ` ${FREE_LINE.text}`}`;

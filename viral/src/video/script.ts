@@ -26,6 +26,7 @@ export function speakable(text: string): string {
     .replace(/\*\*|__|[«»"“”]/g, '')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
     .replace(/\s*→\s*/g, ', ')
+    .replace(/(^|[^\d,.\s]\s?|\s)([01])\s?€/g, '$1$2 euro')
     .replace(/(\d)\s?€/g, '$1 euros')
     .replace(/€\s?(\d+)/g, '$1 euros')
     .replace(/(\d)\s?%/g, '$1 pour cent')
