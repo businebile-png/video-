@@ -199,7 +199,10 @@ export async function stepCinemaVisuals(db: Db, _cfg: AppConfig, id: string): Pr
   const angle = spec.script.concept?.angle;
   const labelled = (scene: number) => {
     const sc = spec.script.scenes[scene];
-    return (angle === 'erreurs' || angle === 'mythe') && !!sc && beatOf(sc.beat) === 'value' && sc.part !== 'story';
+    if (!sc) return false;
+    // An opening that says « C'est une erreur » or names a myth labels whoever is on screen too.
+    if (/\b(erreurs?|idées? reçues?|mythes?)\b/i.test(sc.narration ?? '')) return true;
+    return (angle === 'erreurs' || angle === 'mythe') && beatOf(sc.beat) === 'value' && sc.part !== 'story';
   };
   db.run("DELETE FROM slideshow_assets WHERE slideshow_id = ? AND (role LIKE 'plan %' OR role = 'capture produit')", id);
   const recent = new Set(
