@@ -35,6 +35,9 @@ const UNSAFE = /\b(army|armed|military|soldiers?|troops?|war|warfare|weapons?|gu
 const OVERLAY = /\b(green ?screen|chroma\w*|blue ?screen|subscribe\w*|like button|notification bell|youtube|instagram|tiktok|facebook|twitter|whatsapp|snapchat|logos?|watermark|lower third|overlay|alpha channel|countdown|intro|outro|template|placeholder)\b/i;
 export const unsafeTags = (tags: string[]) => UNSAFE.test(tags.join(' ')) || OVERLAY.test(tags.join(' '));
 const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghini|ferrari|yacht|jet|villa|watch|rolex|banknote|coins?)\b/i;
+// Off-tone for a marketing video: hacker / cyber-security imagery and machine screens full of unrelated text
+// (« Encrypting », BIOS listings, falling binary digits). Not refused by the quality check, only never picked.
+const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password)\b/i;
 
 function cacheFile(provider: string, params: Record<string, string>): string {
   return path.join(PATHS.var, 'cache', provider, `${crypto.createHash('sha1').update(JSON.stringify(params)).digest('hex')}.json`);
@@ -142,6 +145,7 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
     .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
     .filter((c) => !unsafeTags(c.tags))
+    .filter((c) => !OFF_TONE.test(c.tags.join(' ')))
     .filter((c) => !(opts.noPeople && PEOPLE.test(c.tags.join(' '))))
     .map((c) => {
       const vertical = c.height > c.width;
