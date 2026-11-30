@@ -853,7 +853,9 @@ export function scriptFromConcept(c0: Concept, o: NarrativeOptions): VideoScript
     push('value', full, {label: c.story.label, title: b ?? a, note: who}, [], [], 'statement', 'story');
     if (turn && room - words(full) >= words(turn)) push('value', turn, {label: c.story.label, title: turn, note: who}, [], [], 'statement', 'story');
   }
-  c.items.forEach((it, i) => {
+  c.items.forEach((it0, i) => {
+    // An item whose explanation IS the hook (« On quitte une liste qui ne fait que vendre. ») is not said twice.
+    const it = c.angle !== 'mythe' && c.angle !== 'avant-apres' && it0.body && sameText(it0.body, c.hook) ? {...it0, body: ''} : it0;
     const x = itemNarration(c.angle, it, i + 1, c.items.length);
     const compare = it.left !== undefined && it.right !== undefined;
     push('value', x.spoken, x.text, x.emphasis, it.factIds ?? [], compare ? 'compare' : x.text.number ? 'number' : 'statement', 'item');
