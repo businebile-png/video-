@@ -11,12 +11,19 @@ mkdir -p "$OUT"
 say() { echo "$*"; }
 ok=1
 npm ci --no-audit --no-fund --silent > "$OUT/npm.log" 2>&1 || { say "Échec : installation des dépendances (npm ci)."; echo "RESULTAT=ECHEC"; exit 1; }
-SKIP_CHATTERBOX=1 bash scripts/setup-voice.sh > "$OUT/voix.log" 2>&1 || say "Voix : installation incomplète (la voix Siwis prend le relais)."
+SKIP_CHATTERBOX=1 bash scripts/setup-voice.sh > "$OUT/voix.log" 2>&1
+# La voix du compte (Estelle) ou rien : une autre voix ne la remplace jamais en silence.
+export VIRAL_VOICE_STRICT=1
+voix=1
+if ! .venv-pocket/bin/python -I -c "import pocket_tts, faster_whisper, scipy" > /dev/null 2>&1 || [ ! -f models/whisper/small/model.bin ]; then
+  voix=0
+  say "Voix Estelle indisponible ce matin : aucune vidéo fabriquée (pas d'autre voix à sa place). Installation : $(grep -v '^\s*$' "$OUT/voix.log" | tail -n 2 | tr '\n' ' ' | cut -c1-300)"
+fi
 mkdir -p var && cp state/seed.db var/viral.db
 npm run -s viral -- facts:verify > "$OUT/faits.json" 2>&1 || say "Faits : relecture de systeme.io impossible aujourd'hui (les faits déjà vérifiés restent valables 7 jours)."
 npm run -s viral -- publish:sync-remote > "$OUT/sync.json" 2>&1 || { say "Échec : Zernio injoignable."; ok=0; }
 npm run -s viral -- publish:guard-facts > "$OUT/garde.json" 2>&1 && grep -q '"video"' "$OUT/garde.json" && say "Faits changés sur systeme.io : vidéo(s) retirée(s) avant publication."
-if [ "$ok" = 1 ]; then
+if [ "$ok" = 1 ] && [ "$voix" = 1 ]; then
   # Un passage complet du cerveau central : statistiques, liens affiliés, tendances, classement et tests A/B,
   # production (autopilote : comptes, quantités, budgets), contrôle, programmation et envoi.
   npm run -s viral -- brain:run > "$OUT/jour.json" 2> "$OUT/jour.log" || { say "Échec : passage du cerveau central (voir $OUT/jour.log)."; ok=0; }
@@ -46,4 +53,4 @@ if [ -s "$OUT/jour.json" ]; then
     if (prod.some((x) => x.echouees > 0 || x.ok === false) || (pub?.result?.echecs ?? 0) > 0 || broken.length) process.exit(3);
   ' "$OUT/jour.json" || ok=0
 fi
-[ "$ok" = 1 ] && echo "RESULTAT=OK" || echo "RESULTAT=ECHEC"
+[ "$ok" = 1 ] && [ "$voix" = 1 ] && echo "RESULTAT=OK" || echo "RESULTAT=ECHEC"

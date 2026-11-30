@@ -191,6 +191,8 @@ export function voiceChain(req: Pick<SynthesisRequest, 'voice' | 'gender' | 'lan
   if (req.voice && req.voice !== 'auto') {
     const named = all.find((v) => v.id === req.voice);
     if (!named) throw new Error(`Voix inconnue : ${req.voice}`);
+    // Strict mode (the daily task): the chosen voice or nothing, never another voice in its place.
+    if (process.env.VIRAL_VOICE_STRICT === '1') return [named];
     const rest = byGender(named.gender === 'any' ? req.gender : named.gender).filter((v) => v.id !== named.id);
     return [named, ...rest];
   }

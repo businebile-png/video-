@@ -18,7 +18,9 @@ travailler les agents dans cet ordre :
 | Script Writer · Video Director · Voice Generation · Music Selection · Video Editor · Quality Control | les six étapes de la fabrication, chacune notée dans le journal | projet vidéo, MP4, contrôle |
 | Publishing | programme les vidéos approuvées et les confie aux réseaux | `schedule` |
 
-La tâche planifiée de chaque matin (`scripts/daily.sh`) lance un passage complet.
+La tâche planifiée de chaque matin (`scripts/daily.sh`) lance un passage complet. Elle parle avec la voix du compte
+(Estelle) ou ne fabrique rien : si la voix ne s'installe pas ce matin-là, aucune autre voix ne la remplace
+(`VIRAL_VOICE_STRICT=1`), la tâche finit en `RESULTAT=ECHEC` et dit pourquoi.
 
 ## Autopilote et STOP global
 

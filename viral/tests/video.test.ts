@@ -75,6 +75,15 @@ describe('narration', () => {
     expect(en[0].language).toBe('en-GB');
     expect(voiceChain({voice: 'auto', gender: 'female', language: 'fr-FR'}).some((v) => v.engine === 'elevenlabs' || v.engine === 'google')).toBe(false);
   });
+  it('en mode strict (tâche quotidienne), garde la voix choisie seule : jamais une autre voix à sa place', () => {
+    expect(voiceChain({voice: 'estelle', gender: 'female', language: 'fr-FR'}).length).toBeGreaterThan(1);
+    process.env.VIRAL_VOICE_STRICT = '1';
+    try {
+      expect(voiceChain({voice: 'estelle', gender: 'female', language: 'fr-FR'}).map((v) => v.id)).toEqual(['estelle']);
+    } finally {
+      delete process.env.VIRAL_VOICE_STRICT;
+    }
+  });
 });
 
 describe('scripts vidéo', () => {
