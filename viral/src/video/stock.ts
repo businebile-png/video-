@@ -27,7 +27,7 @@ export interface StockClip {
   bytes: number;
 }
 
-const PEOPLE = /\b(person|people|woman|women|man|men|girl|boy|child|children|face|portrait|selfie|model|businessman|businesswoman|couple|family|human|lady|guy|student|worker|friends|team)\b/i;
+const PEOPLE = /\b(person|people|woman|women|man|men|girl|boy|child|children|face|portrait|selfie|model|businessman|businesswoman|couple|family|human|lady|guy|student|worker|friends|team|handshake|meeting|colleagues?|coworkers?|conversation|interview|crowd)\b/i;
 // Scenes off-limits in an advertising video: weapons, armed forces, violence, crime, religious or political symbols,
 // adult content, drugs, alcohol, death. Tags only: a clip without tags is judged on its search words.
 const UNSAFE = /\b(army|armed|military|soldiers?|troops?|war|warfare|weapons?|guns?|rifles?|pistols?|machine ?guns?|turrets?|tanks?|camouflage|missiles?|bombs?|explosions?|grenades?|ammunition|bullets?|battles?|battlefield|combat|fight\w*|violen\w*|police|prison|jail|blood\w*|knife|knives|swords?|hunt\w*|crime|criminal|terror\w*|riot|protest\w*|smok\w*|cigarettes?|drugs?|syringe|alcohol|beer|wine|whiske?y|vodka|nude|naked|bikini|sexy|lingerie|death|dead|funeral|cemetery|graves?|skull|accident|injur\w*|religio\w*|christian\w*|cross|crucifix|church|mosque|temple|bible|quran|prayer|praying|flags?|politic\w*)\b/i;

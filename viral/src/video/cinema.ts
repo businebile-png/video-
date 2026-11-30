@@ -194,6 +194,13 @@ export async function stepCinemaVisuals(db: Db, _cfg: AppConfig, id: string): Pr
   if (!prod.voice) throw new Error('Moteur cinéma : la voix doit être faite avant les plans (étape « voix »)');
   const pace = ((spec as any).pace as Pace) ?? 'normal';
   const plan = planShots(spec, prod.voice, pace, id);
+  // A filmed person never illustrates a mistake or a myth: the « Erreur » or « Idée reçue » card over the shot would
+  // describe them (the Pixabay licence forbids showing a filmed person in a degrading light).
+  const angle = spec.script.concept?.angle;
+  const labelled = (scene: number) => {
+    const sc = spec.script.scenes[scene];
+    return (angle === 'erreurs' || angle === 'mythe') && !!sc && beatOf(sc.beat) === 'value' && sc.part !== 'story';
+  };
   db.run("DELETE FROM slideshow_assets WHERE slideshow_id = ? AND (role LIKE 'plan %' OR role = 'capture produit')", id);
   const recent = new Set(
     db
@@ -227,7 +234,7 @@ export async function stepCinemaVisuals(db: Db, _cfg: AppConfig, id: string): Pr
       for (const [q, minRelevance] of tries) {
         try {
           const clips = await searchStock(db, q, {ref: id});
-          const noPeople = !shot.people;
+          const noPeople = !shot.people || labelled(shot.scene);
           const clip =
             pickClip(clips, {minSeconds: seconds, aspect: spec.aspect, noPeople, avoid: new Set([...recent, ...used]), rand, query: q, minRelevance}) ??
             pickClip(clips, {minSeconds: seconds, aspect: spec.aspect, noPeople, avoid: used, rand, query: q, minRelevance});
