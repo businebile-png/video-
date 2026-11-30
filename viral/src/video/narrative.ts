@@ -232,7 +232,7 @@ const TOPIC_VISUALS: Record<string, {hero: string[]; problem: string[]; work: st
 };
 const DEFAULT_VISUALS = {hero: ['laptop desk', 'notebook pen'], problem: ['laptop night'], work: ['laptop typing'], demo: 'checklist' as GraphicKind, demoLine: 'les étapes, une par une'};
 /** Shots for the open loop, the reveal and the end: still about work and screens, never landscapes off topic. */
-const MOOD_SHOTS = {open: ['clock time', 'question mark', 'light bulb'], payoff: ['light bulb', 'sunrise office', 'desk workspace'], cta: ['smartphone hand', 'laptop coffee', 'smartphone desk']};
+const MOOD_SHOTS = {open: ['clock time', 'question mark', 'light bulb'], payoff: ['light bulb', 'desk lamp', 'desk workspace'], cta: ['smartphone hand', 'laptop coffee', 'smartphone desk']};
 
 /** « ta façon de … » for each topic (part 2 frames in the style « Et pourtant, ça peut changer ta façon de … »). */
 const TOPIC_VERB: Record<string, string> = {

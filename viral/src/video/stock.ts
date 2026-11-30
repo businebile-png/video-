@@ -37,7 +37,11 @@ export const unsafeTags = (tags: string[]) => UNSAFE.test(tags.join(' ')) || OVE
 const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghini|ferrari|yacht|jet|villa|watch|rolex|banknote|coins?)\b/i;
 // Off-tone for a marketing video: hacker / cyber-security imagery and machine screens full of unrelated text
 // (« Encrypting », BIOS listings, falling binary digits). Not refused by the quality check, only never picked.
-const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password)\b/i;
+const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password|code editor|text editor|source code|coding)\b/i;
+// Brands and their logos never appear (nobody may seem to recommend the product, and no other brand is promoted).
+const BRANDS = /\b(apple|macbook\w*|iphone|ipad|imac|airpods|samsung|google|microsoft|lenovo|asus|acer|sony|nike|adidas|coca|pepsi|starbucks|mcdonald\w*|amazon|netflix|spotify|tesla|wells fargo)\b/i;
+/** Pixabay lists the main tags first: a search word counts fully among the first ones, half further down (tag stuffing). */
+const MAIN_TAGS = 8;
 
 function cacheFile(provider: string, params: Record<string, string>): string {
   return path.join(PATHS.var, 'cache', provider, `${crypto.createHash('sha1').update(JSON.stringify(params)).digest('hex')}.json`);
@@ -62,7 +66,7 @@ export async function searchStock(db: Db, query: string, opts: {perPage?: number
 }
 
 async function searchPixabay(db: Db, query: string, key: string, opts: {perPage?: number; ref?: string}): Promise<StockClip[]> {
-  const params = {q: query.slice(0, 100), video_type: 'film', safesearch: 'true', order: 'popular', per_page: String(Math.min(50, Math.max(3, opts.perPage ?? 20)))};
+  const params = {q: query.slice(0, 100), video_type: 'film', safesearch: 'true', order: 'popular', per_page: String(Math.min(80, Math.max(3, opts.perPage ?? 50)))};
   const cf = cacheFile('pixabay', params);
   let data: any;
   if (fs.existsSync(cf) && Date.now() - fs.statSync(cf).mtimeMs < 24 * 3_600_000) data = JSON.parse(fs.readFileSync(cf, 'utf8'));
@@ -136,8 +140,9 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
   const same = (w: string, t: string) => t === w || (t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 2 && (t.startsWith(w) || w.startsWith(t)));
   const relevance = (c: StockClip) => {
     if (!words.length || !c.tags.length) return 0.5;
-    const tagWords = c.tags.flatMap((t) => t.split(/[\s-]+/)).filter(Boolean);
-    return words.filter((w) => tagWords.some((t) => same(w, t))).length / words.length;
+    const main = c.tags.slice(0, MAIN_TAGS).flatMap((t) => t.split(/[\s-]+/)).filter(Boolean);
+    const all = c.tags.flatMap((t) => t.split(/[\s-]+/)).filter(Boolean);
+    return words.reduce((a, w) => a + (main.some((t) => same(w, t)) ? 1 : all.some((t) => same(w, t)) ? 0.5 : 0), 0) / words.length;
   };
   const minRel = opts.minRelevance ?? 0.5;
   const scored = clips
@@ -145,7 +150,7 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
     .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
     .filter((c) => !unsafeTags(c.tags))
-    .filter((c) => !OFF_TONE.test(c.tags.join(' ')))
+    .filter((c) => !OFF_TONE.test(c.tags.join(' ')) && !BRANDS.test(c.tags.join(' ')))
     .filter((c) => !(opts.noPeople && PEOPLE.test(c.tags.join(' '))))
     .map((c) => {
       const vertical = c.height > c.width;
