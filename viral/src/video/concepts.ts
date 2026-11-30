@@ -1,7 +1,9 @@
 import type {Db} from '../core/db.js';
 import type {AppConfig} from '../core/config.js';
 import {getAccount, videoSettings} from '../core/accounts.js';
-import {nowIso, parseJson, rng, shuffle} from '../core/util.js';
+import {nowIso, parseJson, rng, sha256, shuffle} from '../core/util.js';
+import {fnv1a, normalize} from '../core/text.js';
+import {slideText} from '../generate/composer.js';
 import {saveDraft} from '../generate/generate.js';
 import {pickHashtags} from '../generate/captions.js';
 import type {Slide, SlideshowDraft} from '../generate/types.js';
@@ -11,12 +13,12 @@ import {formatDef} from './formats.js';
 import {musicCandidates} from './music.js';
 import {profileFor, profileId, videoCaption} from './platforms.js';
 import {CINEMA_LOOKS} from './cinema-page.js';
-import {BEAT_INFO, HOOK_KINDS, allConcepts, buildConcept, scriptFromConcept, type Angle, type Concept, type HookKind} from './narrative.js';
+import {BEAT_INFO, HOOK_KINDS, allConcepts, beatOf, buildConcept, hookKindOf, scriptFromConcept, type Angle, type Concept, type HookKind} from './narrative.js';
 import type {Pace} from './cinema.js';
 import type {AudioSettings, CaptionSettings, DurationTarget, MusicMood, VideoSpec} from './types.js';
 
 /**
- * Concepts → video projects in the 7-part composition (cinema engine).
+ * Concepts → video projects in the 6-part composition (cinema engine).
  * Choice of the next concepts for an account: never a concept this account already made, topics and hook kinds
  * spread across a batch, learned preferences (what retained and converted on this account) with exploration, and,
  * when the account has winners, the mechanisms of those winners first (their hook kind, angle and topic — never
@@ -61,7 +63,8 @@ export function pickConcepts(db: Db, accountId: string, o: PickOptions): Concept
   const out: ConceptPick[] = [];
   const count = {topic: new Map<string, number>(), hook: new Map<string, number>(), angle: new Map<string, number>()};
   const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
-  const wins = (o.inspiredBy ?? []).filter((w) => w.hookKind || w.angle || w.topic);
+  // A winner made with the earlier 7 parts carries an old hook kind: it is read as the closest of the four.
+  const wins = (o.inspiredBy ?? []).map((w) => ({...w, hookKind: hookKindOf(w.hookKind) ?? undefined})).filter((w) => w.hookKind || w.angle || w.topic);
   for (let i = 0; i < o.quantity && pool.length; i++) {
     let cands = pool;
     let reason = '';
@@ -108,6 +111,11 @@ export interface CinemaProjectOptions {
   seed?: string;
   /** Experiment / adaptation: keeps the parent link. */
   parentId?: string;
+  /**
+   * Recompose an existing video project in place (same id, so the same tracking link and history): only a project
+   * of the same account that is neither scheduled nor published. Its production steps start again from the voice.
+   */
+  existingId?: string;
 }
 
 /** The scenes as « slides » (kept for the content checks, the duplicate detector and the dashboards). */
@@ -115,13 +123,13 @@ function slidesOf(script: VideoSpec['script']): Slide[] {
   const cap = (x?: string) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
   return script.scenes.map((s0, i): Slide => {
     const s = {...s0, text: {...s0.text, title: cap(s0.text.title), product: s0.text.product ? {...s0.text.product, body: cap(s0.text.product.body)!} : undefined}};
-    const beat = s.beat ?? 'value';
+    const beat = beatOf(s.beat) ?? 'value';
     const base = {label: s.text.label ?? BEAT_INFO[beat].label, factIds: s.factIds, note: s.text.note};
     if (i === 0) return {...base, kind: 'cover', title: s.text.title ?? s.narration, label: undefined};
     if (beat === 'cta') return {kind: 'cta', title: s.text.title ?? s.narration, body: s.narration, factIds: s.factIds};
     if (beat === 'value' && s.text.left !== undefined && s.text.right !== undefined) return {...base, kind: 'compare', number: s.text.number, leftLabel: s.text.leftLabel, left: s.text.left, rightLabel: s.text.rightLabel, right: s.text.right};
     if (beat === 'value' && s.text.number !== undefined) return {...base, kind: 'item', number: s.text.number, title: s.text.title, body: s.text.body};
-    if (beat === 'bridge') return {...base, kind: 'content', title: s.text.product?.body ?? s.narration, label: 'Systeme.io'};
+    if (beat === 'solution') return {...base, kind: 'content', title: s.text.product?.body ?? s.narration, label: 'Systeme.io'};
     return {...base, kind: 'content', title: s.text.title ?? s.narration, body: s.text.title && s.text.title !== s.narration ? s.narration : undefined};
   });
 }
@@ -189,11 +197,45 @@ export function createCinemaProject(db: Db, cfg: AppConfig, accountId: string, c
     hashtags,
     cta: profile.cta,
     factIds: script.factIds,
-    engine: 'composition-7-temps',
+    engine: 'composition-6-temps',
   };
   const caption = videoCaption(cfg, account, script, profile);
-  const id = saveDraft(db, cfg, {...draft, caption}, `video-${new Date().toISOString().slice(0, 10)}`);
   const size = cfg.platforms.videoSizes['9:16'];
+  if (o.existingId) {
+    const row = db.get('SELECT id, account_id, kind, status, parent_id FROM slideshows WHERE id = ?', o.existingId);
+    if (!row) throw new Error(`Vidéo inconnue : ${o.existingId}`);
+    if (row.account_id !== accountId || row.kind !== 'video') throw new Error(`${o.existingId} n’est pas une vidéo du compte ${accountId}`);
+    const booked = db.get<{n: number}>("SELECT COUNT(*) AS n FROM schedule WHERE slideshow_id = ? AND status NOT IN ('cancelled', 'failed')", o.existingId)?.n ?? 0;
+    if (['scheduled', 'publishing', 'published'].includes(row.status) || booked > 0) throw new Error(`${o.existingId} est programmée ou publiée : elle ne peut pas être recomposée (crée une nouvelle vidéo à la place)`);
+    const text = slideText(slides);
+    db.run(
+      "UPDATE slideshows SET title = ?, hook = ?, hook_type = ?, structure = ?, topic = ?, template = ?, style = ?, slides_json = ?, caption = ?, hashtags_json = ?, cta = ?, fact_ids_json = ?, content_hash = ?, text_fingerprint = ?, engine = ?, video_json = ?, format = '9:16', width = ?, height = ?, status = 'draft', content_category = ?, updated_at = ? WHERE id = ?",
+      draft.title,
+      draft.hook,
+      draft.hookType,
+      draft.structure,
+      t,
+      look,
+      look,
+      JSON.stringify(slides),
+      caption,
+      JSON.stringify(hashtags),
+      profile.cta,
+      JSON.stringify(draft.factIds),
+      sha256(normalize(text)),
+      fnv1a(normalize(text)),
+      draft.engine,
+      JSON.stringify(spec),
+      size.width,
+      size.height,
+      concept.angle,
+      nowIso(),
+      o.existingId,
+    );
+    db.event('concept', `Vidéo ${o.existingId} recomposée : concept « ${concept.internalTitle} » (composition en 6 temps)`, {ref: o.existingId, data: {concept: concept.id, hook: concept.hook, hookKind: concept.hookKind, angle: concept.angle, previousStatus: row.status}});
+    return o.existingId;
+  }
+  const id = saveDraft(db, cfg, {...draft, caption}, `video-${new Date().toISOString().slice(0, 10)}`);
   db.run(
     "UPDATE slideshows SET kind = 'video', video_json = ?, format = '9:16', width = ?, height = ?, template = ?, caption = ?, status = 'draft', parent_id = ?, content_category = ?, updated_at = ? WHERE id = ?",
     JSON.stringify(spec),
@@ -206,7 +248,7 @@ export function createCinemaProject(db: Db, cfg: AppConfig, accountId: string, c
     nowIso(),
     id,
   );
-  db.event('concept', `Concept « ${concept.internalTitle} » → vidéo ${id} (composition en 7 temps)`, {ref: id, data: {concept: concept.id, hook: concept.hook, hookKind: concept.hookKind, angle: concept.angle, inspiredBy: concept.inspiredBy ?? null}});
+  db.event('concept', `Concept « ${concept.internalTitle} » → vidéo ${id} (composition en 6 temps)`, {ref: id, data: {concept: concept.id, hook: concept.hook, hookKind: concept.hookKind, angle: concept.angle, inspiredBy: concept.inspiredBy ?? null}});
   return id;
 }
 

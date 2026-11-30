@@ -52,7 +52,7 @@ export interface BatchRequest {
 export function planBatch(db: Db, req: BatchRequest): Array<{format: VideoFormatId; duration: DurationTarget}> {
   const account = getAccount(db, req.accountId);
   const vs = videoSettings(account);
-  // New videos use the 7-part cinema engine unless a format is explicitly asked for.
+  // New videos use the 6-part cinema engine unless a format is explicitly asked for.
   const allowed = (req.formats?.length ? req.formats : vs.formats.length ? (vs.formats as VideoFormatId[]) : ([...NEW_VIDEO_FORMATS] as VideoFormatId[])).filter((f) => VIDEO_FORMATS[f]);
   const rand = rng(`${req.accountId}:${Date.now()}`);
   const out: Array<{format: VideoFormatId; duration: DurationTarget}> = [];

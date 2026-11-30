@@ -32,7 +32,7 @@
   };
   const PAGES = [
     ['dashboard', 'Vue d’ensemble', 'Comptes, vidéos, vues, clics, conversions et commissions réels'],
-    ['moteur', 'Moteur viral', 'Composition en 7 temps, moteurs vidéo et voix, autopilote en 13 étapes, alertes'],
+    ['moteur', 'Moteur viral', 'Composition en 6 temps, moteurs vidéo et voix, autopilote en 13 étapes, alertes'],
     ['classements', 'Classements', 'Classement général, commercial (net des coûts) et créatif'],
     ['gagnantes-lib', 'Bibliothèque des gagnantes', 'Lecteur, script, storyboard, statistiques, historique, variantes et tests'],
     ['autopilote', 'Autopilote', '13 étapes, 12 agents, budgets, plafonds, validation manuelle et STOP global'],
@@ -347,7 +347,7 @@
       <div class="card kpi"><span class="l">Générations aujourd’hui</span><span class="v">${fmt(g.aujourd_hui)} / ${fmt(g.plafond_jour)}</span><span class="s">ce mois : ${fmt(g.ce_mois)} / ${fmt(g.plafond_mois)}</span></div>
       <div class="card kpi"><span class="l">Alertes ouvertes</span><span class="v">${fmt(d.alertes.length)}</span><span class="s">${d.autopilote.actif ? 'autopilote actif' : 'autopilote arrêté'}</span></div></div>
     <div class="grid g2" style="margin-top:16px">
-      <div class="card"><h2>Composition obligatoire de chaque vidéo</h2><table><tr><th>#</th><th>Partie</th><th>Rôle</th><th>Durée indicative</th></tr>${d.composition.map((c, i) => `<tr><td>${i + 1}</td><td><b>${esc(c.partie)}</b></td><td>${esc(c.role)}</td><td class="small">${esc(c.duree)}</td></tr>`).join('')}</table><p class="small">Accroches : ${d.accroches.map(esc).join(' · ')}. Le contrôle qualité refuse une vidéo à qui il manque une partie, ou faite seulement d’images fixes.</p></div>
+      <div class="card"><h2>Composition obligatoire de chaque vidéo (6 parties)</h2><table><tr><th>#</th><th>Partie</th><th>Rôle</th><th>Exemple</th><th>Durée indicative</th></tr>${d.composition.map((c, i) => `<tr><td>${c.numero || i + 1}</td><td><b>${esc(c.partie)}</b></td><td>${esc(c.role)}</td><td class="small">${c.exemple ? `« ${esc(c.exemple)} »` : ''}</td><td class="small">${esc(c.duree)}</td></tr>`).join('')}</table><p class="small">Accroches : ${d.accroches.map(esc).join(' · ')}. Le contrôle qualité refuse une vidéo à qui il manque une partie, dont la solution ne s’appuie sur aucun fait vérifié, dont l’appel à l’action n’invite pas à consulter le lien, ou faite seulement d’images fixes. Aucune accroche n’affirme ce que personne n’a mesuré (« personne ne te parle de… »).</p></div>
       <div class="card"><h2>Autopilote — 13 étapes</h2><ol class="small">${d.autopilote.etapes.map((e) => `<li>${esc(e.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol><p class="small">Plafonds : ${fmt(d.autopilote.reglages.videosPerDay)} vidéo(s) par compte et par jour, ${fmt(d.autopilote.reglages.maxPublicationsPerDay)} publications par jour au total, budget ${eur(d.autopilote.reglages.budgetDailyEur)} par jour · validation manuelle : ${d.autopilote.reglages.requireValidation ? 'oui' : 'non (comptes réglés un par un)'} · STOP global sur la page Autopilote.</p></div></div>
     <div class="card" style="margin-top:16px"><h2>Moteurs vidéo</h2>${eng(d.moteurs.video)}</div>
     <div class="grid g2" style="margin-top:16px"><div class="card"><h2>Voix</h2>${eng(d.moteurs.voix)}</div><div class="card"><h2>Banques de plans vidéo</h2>${eng(d.moteurs.images)}<p class="small">${esc(d.moteurs.regle)}</p></div></div>

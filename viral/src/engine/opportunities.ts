@@ -8,23 +8,23 @@ import {HOOK_KINDS, type HookKind} from '../video/narrative.js';
  * Mechanisms only — never a competitor's words.
  */
 
-/** Competitor hook types (detector vocabulary) → the hook kinds of the 7-part composition. */
+/** Competitor hook types (detector vocabulary) → the four hook kinds of the 6-part composition. */
 const HOOK_MAP: Record<string, HookKind> = {
   question: 'question',
   curiosite: 'question',
   definition: 'question',
   chiffre: 'surprise',
   statistique: 'surprise',
-  'contre-pied': 'contraste',
-  'avant-apres': 'contraste',
-  comparaison: 'contraste',
-  erreur: 'probleme',
-  probleme: 'probleme',
-  histoire: 'probleme',
-  tutoriel: 'demonstration',
-  demonstration: 'demonstration',
+  erreur: 'surprise',
+  'contre-pied': 'affirmation',
+  'avant-apres': 'affirmation',
+  comparaison: 'affirmation',
+  tutoriel: 'affirmation',
   liste: 'affirmation',
   affirmation: 'affirmation',
+  probleme: 'situation',
+  histoire: 'situation',
+  demonstration: 'situation',
 };
 const STRUCT_MAP: Record<string, string> = {erreurs: 'erreurs', etapes: 'methode', 'mythe-realite': 'mythe', 'avant-apres': 'avant-apres', definition: 'definition', liste: 'astuces', faits: 'faits'};
 

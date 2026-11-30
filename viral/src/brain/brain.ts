@@ -121,7 +121,7 @@ export async function brainTick(db: Db, cfg: AppConfig, opts: TickOptions = {}) 
   step('optimization', 2, 'motifs du marché, tendances et résultats commerciaux → préférences des prochains concepts');
   const producing = ap.enabled && !opts.noProduction;
   if (producing) {
-    step('script-writer', 3, `concepts inédits en 7 temps (reste ${room} génération(s) sous les plafonds du jour et du mois)`);
+    step('script-writer', 3, `concepts inédits en 6 temps (reste ${room} génération(s) sous les plafonds du jour et du mois)`);
     step('video-editor', 4, 'moteur cinéma (voix, plans, musique, montage)');
     step('quality-control', 5, 'contrôle de chaque vidéo (composition, mouvement, son, droits, mention)');
   }
@@ -282,7 +282,7 @@ export async function brainTick(db: Db, cfg: AppConfig, opts: TickOptions = {}) 
 }
 
 /**
- * Production under the autopilot: A/B variants and replications waiting first, then new videos in the 7-part
+ * Production under the autopilot: A/B variants and replications waiting first, then new videos in the 6-part
  * composition (concepts the account never made, opportunities and winners' mechanisms first), only for accounts
  * with room in their calendar, within the daily quantity, the generation caps and the spending caps.
  */
@@ -347,7 +347,7 @@ async function autopilotProduction(db: Db, cfg: AppConfig, log: (l: string) => v
         out.push({compte: account.id, nouveau_test: exp});
       }
     }
-    // New original videos: the 7-part composition, winners' mechanisms and the niche's opportunities first.
+    // New original videos: the 6-part composition, winners' mechanisms and the niche's opportunities first.
     // Winners' library of this account (WINNER / HIGH POTENTIAL, measured on real statistics), else the old tiers.
     const lib = db.all("SELECT slideshow_id AS id, traits_json FROM winner_library WHERE account_id = ? AND last_status IN ('WINNER', 'HIGH_POTENTIAL') ORDER BY score DESC LIMIT 3", account.id);
     const best: any[] = ap.winners ? (lib.length ? lib.map((w) => ({video: w.id, ...JSON.parse(w.traits_json ?? '{}')})) : winners(db, account.id, 3)) : [];

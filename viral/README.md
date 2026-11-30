@@ -2,8 +2,8 @@
 
 Machine de production de **vraies vidéos verticales** (TikTok, Instagram Reels, YouTube Shorts) pour faire découvrir
 **Systeme.io** avec le lien affilié du compte. Elle analyse les vidéos publiques de la niche, les classe et les note,
-écrit des concepts originaux dans une **composition obligatoire en 7 temps** (accroche → curiosité → histoire →
-valeur → réponse → produit → appel à l'action), les monte plan par plan (vidéos plein écran, caméra, transitions,
+écrit des concepts originaux dans une **composition obligatoire en 6 temps** (l'accroche → donner envie de
+continuer → apporter de la valeur → la révélation → présenter la solution → l'appel à l'action), les monte plan par plan (vidéos plein écran, caméra, transitions,
 animations, démonstration du produit, sous-titres dynamiques, voix et musique), les contrôle, les teste en A/B,
 détecte les gagnantes sur des statistiques réelles et mesure clics, ventes et commissions.
 **Le générateur de carrousels est arrêté** depuis le 29/11/2026.
@@ -12,7 +12,7 @@ Moteur viral (ce qui marche, comment, et ce qui ne marche pas) : [docs/MOTEUR-VI
 Usine vidéo et moteur audio : [docs/USINE-VIDEO.md](docs/USINE-VIDEO.md).
 
 ```
-ANALYSER → CLASSER → CONCEVOIR (7 temps) → PRODUIRE → CONTRÔLER → TESTER → PUBLIER → MESURER → GAGNANTES → RÉPLIQUER
+ANALYSER → CLASSER → CONCEVOIR (6 temps) → PRODUIRE → CONTRÔLER → TESTER → PUBLIER → MESURER → GAGNANTES → RÉPLIQUER
 ```
 
 Tableau de bord du moteur viral (copie en lecture seule, privée) : https://claude.ai/artifact/XesbSZK9HCcmLGY3FvEsSR
@@ -24,7 +24,7 @@ Tableau de bord du moteur viral (copie en lecture seule, privée) : https://clau
 |---|---|---|
 | Veille concurrentielle | Importe des publications publiques (API officielles, exports Firecrawl / Metricool / Zernio, CSV), repère les comptes et les sujets | `src/intel/` |
 | Détecteur de mécanismes viraux | Lit l'accroche, la structure, l'appel à l'action, les émotions, le nombre de slides, l'heure ; note chaque publication sur 100 sans se fier aux seules vues ; compare, repère les formats partagés et les tendances | `src/intel/features.ts`, `scoring.ts`, `patterns.ts`, `trends.ts` |
-| Composition en 7 temps | 257 concepts originaux (sujet × angle × 6 types d'accroche), script, storyboard, prompts visuels ; jamais un concept refait sur le même compte ; refusé s'il manque une partie | `src/video/narrative.ts`, `concepts.ts` |
+| Composition en 6 temps | 184 concepts originaux (sujet × angle × 4 types d'accroche : question, surprise, affirmation intrigante, situation inattendue), script, storyboard, prompts visuels ; la solution nomme le besoin auquel Systeme.io répond (faits vérifiés) et l'appel à l'action invite à consulter le lien en bio ; jamais un concept refait sur le même compte ; refusé s'il manque une partie | `src/video/narrative.ts`, `concepts.ts` |
 | Moteur cinéma | plans vidéo plein écran qui changent toutes les 1,5 à 3 s, mouvements de caméra, 8 transitions, schémas animés, démonstration de la vraie page des tarifs, titres animés, sous-titres dynamiques ; jamais une vidéo d'images fixes | `src/video/cinema.ts`, `cinema-page.ts` |
 | Classement et scores | fiches vidéo, catégories A–G, 8 scores (mesurés ou estimés, données manquantes signalées), comparaisons compte / durée / plateforme / période / sujet | `src/intel/classify.ts` |
 | Gagnantes et A/B | 6 statuts (jamais sur les vues seules), bibliothèque des gagnantes, réplication de leurs mécanismes, variantes A–E à une seule variable | `src/experiments/winners.ts`, `ab.ts` |
@@ -46,10 +46,10 @@ cd viral
 npm ci
 npm run viral -- init                      # base de données + comptes
 npm run viral -- import var/imports/…      # publications à analyser (JSON, JSON lines, CSV)
-npm run viral -- video:concept --account tiktok-12eure21 --produce   # une vidéo en 7 temps, de bout en bout
+npm run viral -- video:concept --account tiktok-12eure21 --produce   # une vidéo en 6 temps, de bout en bout
 npm run viral -- factory:run --account tiktok-12eure21 --quantity 25  # un lot
 npm run viral -- dashboard                 # http://127.0.0.1:8787
-npm test                                   # 86 tests
+npm test                                   # 88 tests
 ```
 
 `npm run viral -- help` liste toutes les commandes. Les comptes, limites, identités visuelles et modèles d'IA se

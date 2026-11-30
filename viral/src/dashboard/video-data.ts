@@ -11,6 +11,7 @@ import {SFX_LABELS, SFX_NAMES} from '../video/sfx.js';
 import {loadTracks, checkTrack} from '../video/music-library.js';
 import {VIDEO_FORMATS} from '../video/formats.js';
 import {aiVideoProviders} from '../video/aigen.js';
+import {partName} from '../video/narrative.js';
 
 const PREVIEWS = () => path.join(PATHS.var, 'audio', 'previews');
 const mediaUrl = (abs: string) => `/media/${path.relative(PATHS.var, abs).split(path.sep).map(encodeURIComponent).join('/')}`;
@@ -106,10 +107,10 @@ export function videoDetail(db: Db, id: string) {
     hook: r.hook,
     caption: r.caption,
     spec: {format: spec.format, duration: spec.duration, aspect: spec.aspect, voice: spec.voice, music: spec.music, audio: spec.audio, captions: spec.captions, pace: spec.pace ?? null, look: spec.template, notes: spec.production?.notes ?? [], steps: spec.production?.steps ?? {}},
-    script: (spec.script?.scenes ?? []).map((s: any) => ({role: s.beat ?? s.role, narration: s.narration, title: s.text?.title})),
+    script: (spec.script?.scenes ?? []).map((s: any) => ({role: s.beat ? partName(s.beat, s.part) : s.role, narration: s.narration, title: s.text?.title})),
     concept: c ? {titre: c.internalTitle, angle: c.angle, accroche: c.hookKind, promesse: c.promise, mecanismes: c.mechanisms, inspire_de: c.inspiredBy ?? null} : null,
     storyboard: spec.script?.storyboard ?? null,
-    plans: (spec.production?.shots ?? []).map((s: any) => ({partie: s.beat, debut: s.start, fin: s.end, type: s.kind, animation: s.graphic ?? null, recherche: s.query ?? null, camera: s.camera, transition: s.transition})),
+    plans: (spec.production?.shots ?? []).map((s: any) => ({partie: partName(s.beat), debut: s.start, fin: s.end, type: s.kind, animation: s.graphic ?? null, recherche: s.query ?? null, camera: s.camera, transition: s.transition})),
     fiche: card ? {categories: card.categories, raisons: card.reasons, scores: card.scores, global: card.global, avant_publication: card.prePublication ?? null, confiance: card.confidence, manquant: card.missing} : null,
     gagnante: {statut: r.winner_status ?? null, detail: parseJson(r.winner_json, null)},
     tests: db.all('SELECT e.id, e.status, e.winner, v.variant, v.dimension, v.description FROM experiment_variants v JOIN experiments e ON e.id = v.experiment_id WHERE v.slideshow_id = ? OR e.base_slideshow_id = ?', id, id),

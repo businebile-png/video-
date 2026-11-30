@@ -6,11 +6,11 @@ import {parseJson} from '../core/util.js';
  * Commands of the Viral Video Intelligence Engine (npm run viral -- <commande>).
  */
 export const ENGINE_HELP = `
-  Moteur viral  composition (les 7 temps obligatoires) · concepts [--account id] [--quantity 20] [--duration 45] (aperçu, rien n'est créé)
+  Moteur viral  composition (les 6 temps obligatoires) · concepts [--account id] [--quantity 20] [--duration 45] (aperçu, rien n'est créé)
                 concepts:stats (concepts honnêtes disponibles par sujet et par type d'accroche)
-                video:concept --account <id> [--topic t] [--angle a] [--hook question|surprise|probleme|demonstration|contraste|affirmation]
+                video:concept --account <id> [--topic t] [--angle a] [--hook question|surprise|affirmation|situation]
                        [--duration 30|45|60] [--pace calme|normal|dynamique] [--voice estelle] [--produce]
-                storyboard <vidéo> (concept, script en 7 temps, plans, prompts visuels, son)
+                storyboard <vidéo> (concept, script en 6 temps, plans, prompts visuels, son)
                 engines (moteurs vidéo et voix : opérationnels ou non, avec la raison)
   Analyse       engine:classify (catégories A–G, 8 scores, comparaisons) · engine:card <post|vidéo> · engine:categories
   Gagnantes     winners:detect · winners:library [--account id] · winners:replicate <vidéo> [--quantity 3]
@@ -23,7 +23,7 @@ export async function engineCommand(cmd: string, pos: string[], flags: Record<st
   switch (cmd) {
     case 'composition': {
       const {compositionGuide, HOOK_LABEL} = await import('../video/narrative.js');
-      out({composition: compositionGuide(), types_d_accroche: Object.values(HOOK_LABEL), regle: 'Chaque nouvelle vidéo suit ces 7 parties dans cet ordre ; le contrôle qualité refuse une vidéo à qui il en manque une.'});
+      out({composition: compositionGuide(), types_d_accroche: Object.values(HOOK_LABEL), regle: 'Chaque nouvelle vidéo suit ces 6 parties dans cet ordre ; le contrôle qualité refuse une vidéo à qui il en manque une, dont la solution ne s’appuie sur aucun fait vérifié ou dont l’appel à l’action n’invite pas à consulter le lien.'});
       return true;
     }
     case 'concepts': {
@@ -64,6 +64,7 @@ export async function engineCommand(cmd: string, pos: string[], flags: Record<st
       return true;
     }
     case 'storyboard': {
+      const {partName} = await import('../video/narrative.js');
       const row = db.get('SELECT video_json FROM slideshows WHERE id = ?', pos[0]);
       if (!row) throw new Error(`Vidéo inconnue : ${pos[0]}`);
       const spec = parseJson<any>(row.video_json, null);
@@ -71,9 +72,9 @@ export async function engineCommand(cmd: string, pos: string[], flags: Record<st
       out({
         titre_interne: c?.internalTitle ?? spec?.script?.title,
         concept: c ? {angle: c.angle, accroche: `${c.hookKind} — ${c.hook}`, promesse: c.promise, mecanismes: c.mechanisms, inspire_de: c.inspiredBy ?? null} : null,
-        script: (spec?.script?.scenes ?? []).map((s: any, i: number) => ({scene: i + 1, partie: s.beat ?? s.role, narration: s.narration, a_l_ecran: s.text})),
+        script: (spec?.script?.scenes ?? []).map((s: any, i: number) => ({scene: i + 1, partie: s.beat ? partName(s.beat, s.part) : s.role, narration: s.narration, a_l_ecran: s.text})),
         storyboard: spec?.script?.storyboard ?? null,
-        plans: (spec?.production?.shots ?? []).map((s: any) => ({scene: s.scene + 1, partie: s.beat, debut: s.start, fin: s.end, type: s.kind, animation: s.graphic ?? null, recherche: s.query ?? null, prompt_visuel: s.prompt ?? null, camera: s.camera, transition: s.transition, repli: s.fallback ?? null})),
+        plans: (spec?.production?.shots ?? []).map((s: any) => ({scene: s.scene + 1, partie: partName(s.beat), debut: s.start, fin: s.end, type: s.kind, animation: s.graphic ?? null, recherche: s.query ?? null, prompt_visuel: s.prompt ?? null, camera: s.camera, transition: s.transition, repli: s.fallback ?? null})),
         voix: spec?.voice,
         musique: spec?.music,
         rythme: spec?.pace ?? null,

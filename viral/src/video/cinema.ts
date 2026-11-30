@@ -14,19 +14,19 @@ import {sfxFile, type SfxName} from './sfx.js';
 import {buildCaptions, type Caption} from './timeline.js';
 import {buildCinemaPage, CINEMA_LOOKS} from './cinema-page.js';
 import {loadSpec, saveSpec} from './produce.js';
-import type {Beat, GraphicKind, ShotIntent} from './narrative.js';
+import {beatOf, type Beat, type GraphicKind, type ShotIntent} from './narrative.js';
 import type {SceneText, VideoSpec, VoiceTrack, WordTiming} from './types.js';
 
 /**
  * Cinema engine: a real short-form edit, not a slideshow.
- *  - every scene of the 7-part composition is cut into several shots (a new picture every ~1.5 to 3 s, by part
+ *  - every scene of the 6-part composition is cut into several shots (a new picture every ~1.5 to 3 s, by part
  *    and by pace), cuts placed on word starts;
  *  - each shot is full-screen licensed FOOTAGE (moving clip), an animated DIAGRAM (motion design: funnel,
  *    automation flow, inbox, checklist, split, page being built, course modules, network) or the official product
  *    capture ANIMATED in a browser frame (zoom, highlight, cursor);
  *  - every shot has a camera move (push-in, pull-out, pans, tilts, drift) and enters with a transition (hard cut on
  *    the word, whip pan, zoom-through, flash, glitch, push, dissolve, light leak), with the matching sound effect;
- *  - the hook, the payoff and the call to action are kinetic titles synced word by word with the voice; the other
+ *  - the hook, the reveal and the call to action are kinetic titles synced word by word with the voice; the other
  *    parts have dynamic captions (the spoken word lit up);
  *  - one colour grade per video (look), grain, vignette, the « Publicité » mention and the handle on screen.
  * A video made only of still pictures is impossible here: the quality check measures the share of moving shots.
@@ -62,17 +62,21 @@ export interface ShotPlan {
 const VOICE_OFFSET = 0.15;
 const LEAD = 0.2;
 /** Seconds per shot by part, at the « normal » pace. */
-const TARGET: Record<Beat, number> = {hook: 1.4, curiosity: 1.9, story: 2.5, value: 2.2, payoff: 2.4, bridge: 3.4, cta: 3.2};
+const TARGET: Record<Beat, number> = {hook: 1.4, curiosity: 1.9, value: 2.2, reveal: 2.4, solution: 3.4, cta: 3.2};
+/** The told example inside « Apporter de la valeur » breathes a little more than the explained items. */
+const TARGET_STORY = 2.5;
 const PACE_K: Record<Pace, number> = {calme: 1.3, normal: 1, dynamique: 0.72};
 const BEAT_TRANSITIONS: Record<Beat, CinemaTransition[]> = {
   hook: ['cut'],
   curiosity: ['whip', 'zoom', 'glitch'],
-  story: ['dissolve', 'leak', 'whip'],
   value: ['slide', 'whip', 'zoom', 'flash'],
-  payoff: ['flash', 'leak', 'zoom'],
-  bridge: ['zoom', 'whip'],
+  reveal: ['flash', 'leak', 'zoom'],
+  solution: ['zoom', 'whip'],
   cta: ['zoom', 'dissolve'],
 };
+const STORY_TRANSITIONS: CinemaTransition[] = ['dissolve', 'leak', 'whip'];
+/** Scene of the told example (6 parts: value + part « story »; 7 parts: the old « story » beat). */
+const isStory = (sc: {beat?: string; part?: string}) => sc.part === 'story' || sc.beat === 'story';
 const INNER: Record<Pace, {cut: number; pool: CinemaTransition[]}> = {
   calme: {cut: 0.82, pool: ['dissolve']},
   normal: {cut: 0.68, pool: ['whip', 'zoom']},
@@ -116,18 +120,19 @@ export function planShots(spec: VideoSpec, voice: VoiceTrack, pace: Pace, seed: 
   let lastMove: CameraMove | null = null;
   for (let i = 0; i < scenes.length; i++) {
     const sc = scenes[i];
-    const beat = (sc.beat ?? 'value') as Beat;
+    const beat = beatOf(sc.beat) ?? 'value';
+    const story = isStory(sc);
     const s0 = starts[i];
     const s1 = i < scenes.length - 1 ? starts[i + 1] : duration;
     const d = s1 - s0;
     const intents: ShotIntent[] = sc.shots?.length ? sc.shots : [{kind: 'footage', query: sc.visual.query ?? 'laptop desk'}];
-    let k = Math.max(1, Math.round(d / (TARGET[beat] * PACE_K[pace])));
-    if (beat === 'cta' || beat === 'bridge') k = Math.min(k, 2);
+    let k = Math.max(1, Math.round(d / ((story ? TARGET_STORY : TARGET[beat]) * PACE_K[pace])));
+    if (beat === 'cta' || beat === 'solution') k = Math.min(k, 2);
     k = Math.min(k, Math.max(1, Math.floor(d / 0.9)), 5);
     // Cuts: evenly spread, then moved to the nearest word start (never closer than 0.8 s to another cut).
     const cuts = [s0];
-    // The product demo needs time: it takes 60 % of the bridge.
-    const share = (j: number) => (beat === 'bridge' && k === 2 ? (j === 1 ? 0.6 : 1) : j / k);
+    // The product demo needs time: it takes 60 % of the solution.
+    const share = (j: number) => (beat === 'solution' && k === 2 ? (j === 1 ? 0.6 : 1) : j / k);
     for (let j = 1; j < k; j++) {
       let t = s0 + d * share(j);
       const near = words.filter((w) => Math.abs(w.start - t) <= 0.35 && w.start > cuts[cuts.length - 1] + 0.8 && w.start < s1 - 0.8).sort((a, b) => Math.abs(a.start - t) - Math.abs(b.start - t))[0];
@@ -146,7 +151,7 @@ export function planShots(spec: VideoSpec, voice: VoiceTrack, pace: Pace, seed: 
       let transition: CinemaTransition;
       if (i === 0 && j === 0) transition = 'cut';
       else if (j === 0) {
-        const pool = BEAT_TRANSITIONS[beat];
+        const pool = story ? STORY_TRANSITIONS : BEAT_TRANSITIONS[beat];
         transition = pool[Math.floor(rand() * pool.length)];
       } else transition = rand() < INNER[pace].cut ? 'cut' : INNER[pace].pool[Math.floor(rand() * INNER[pace].pool.length)];
       out.push({scene: i, beat, index: j, start: round(c), end: round(end), kind: intent.kind, graphic: intent.graphic, query: intent.query, prompt: intent.prompt, people: intent.people, camera, transition});
@@ -265,6 +270,8 @@ export async function stepCinemaVisuals(db: Db, _cfg: AppConfig, id: string): Pr
 export interface CinemaScene {
   i: number;
   beat: Beat;
+  /** Inside « Apporter de la valeur »: the told example (story) or an explained item. */
+  part?: 'story' | 'item';
   start: number;
   end: number;
   speechStart: number;
@@ -299,7 +306,7 @@ export interface CinemaTimeline {
   topicLabel: string;
 }
 
-/** Sound effects placed on the edit: transitions, the hook hit, the payoff riser and reveal, product shimmer, list pops. */
+/** Sound effects placed on the edit: transitions, the hook hit, the riser and hit of the reveal, product shimmer, list pops. */
 export function cinemaSfx(shots: ShotPlan[], scenes: CinemaScene[], words: WordTiming[], duration: number, volume = 1): CinemaTimeline['sfx'] {
   const cues: Array<{name: SfxName; at: number; gain: number}> = [];
   cues.push({name: 'impact-cine', at: 0.03, gain: 0.34});
@@ -310,11 +317,11 @@ export function cinemaSfx(shots: ShotPlan[], scenes: CinemaScene[], words: WordT
   }
   for (const sc of scenes) {
     if (sc.beat === 'value' && sc.text.number !== undefined) cues.push({name: 'pop-soft', at: sc.start + 0.25, gain: 0.28});
-    if (sc.beat === 'payoff') {
+    if (sc.beat === 'reveal') {
       cues.push({name: 'riser-cine', at: Math.max(0, sc.start - 1.5), gain: 0.2});
       cues.push({name: 'impact-cine', at: sc.speechStart + 0.02, gain: 0.28});
     }
-    if (sc.beat === 'bridge') cues.push({name: 'shimmer', at: sc.start + 0.5, gain: 0.24});
+    if (sc.beat === 'solution') cues.push({name: 'shimmer', at: sc.start + 0.5, gain: 0.24});
   }
   cues.sort((a, b) => a.at - b.at);
   const kept: typeof cues = [];
@@ -325,7 +332,6 @@ export function cinemaSfx(shots: ShotPlan[], scenes: CinemaScene[], words: WordT
     .map((c) => ({name: c.name, file: sfxFile(c.name), at: round(c.at), gain: round(c.gain * volume * (speaking(c.at, c.at + 0.35) ? 0.6 : 1))}));
 }
 
-/** Caption lines, with the hook, payoff and call-to-action lines marked as kinetic titles (same words, same times). */
 /** A punctuation mark said as its own « word » (« : », « ? ») stays with the word before it (« vu : »). */
 export function attachPunctuation(words: WordTiming[]): WordTiming[] {
   const out: WordTiming[] = [];
@@ -338,11 +344,12 @@ export function attachPunctuation(words: WordTiming[]): WordTiming[] {
   return out;
 }
 
+/** Caption lines, with the hook, reveal and call-to-action lines marked as kinetic titles (same words, same times). */
 export function cinemaCaptions(words0: WordTiming[], scenes: CinemaScene[]): CinemaTimeline['captions'] {
   const words = attachPunctuation(words0);
   const cuts = scenes.slice(1).map((s) => s.start);
   const base = buildCaptions(words, cuts, 'tiktok');
-  const titled = new Set<Beat>(['hook', 'payoff', 'cta']);
+  const titled = new Set<Beat>(['hook', 'reveal', 'cta']);
   return base.map((c) => {
     const sc = scenes.find((s) => c.start >= s.start - 0.05 && c.start < s.end);
     return sc && titled.has(sc.beat) ? {...c, mode: 'title' as const} : c;
@@ -373,7 +380,7 @@ export async function stepCinemaRender(db: Db, cfg: AppConfig, id: string, opts:
   const {starts, speech, duration, words} = sceneTimes(voice, spec.script.scenes.length);
   const scenes: CinemaScene[] = spec.script.scenes.map((s, i) => {
     const end = i < spec.script.scenes.length - 1 ? starts[i + 1] : duration;
-    return {i, beat: (s.beat ?? 'value') as Beat, start: starts[i], end, speechStart: speech[i], text: s.text, words: words.filter((w) => w.start >= starts[i] - 0.05 && w.start < end)};
+    return {i, beat: beatOf(s.beat) ?? 'value', ...(isStory(s) ? {part: 'story' as const} : s.part ? {part: s.part} : {}), start: starts[i], end, speechStart: speech[i], text: s.text, words: words.filter((w) => w.start >= starts[i] - 0.05 && w.start < end)};
   });
   // Shots keep their plan; the last one ends with the video.
   const shots: CinemaShot[] = prod.shots.map((s) => ({...s}));
@@ -409,13 +416,13 @@ export async function stepCinemaRender(db: Db, cfg: AppConfig, id: string, opts:
   const html = buildCinemaPage({timeline: tl, safe: size.safe, disclosure: cfg.compliance.disclosure.badge, handle: account.brand.handle, seed: parseInt(sha256(id + ':page').slice(0, 8), 16), productFocus: /formules/.test(spec.script.topic) ? 'startup' : 'gratuit'});
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
-  // Original music composed on the real edit: drums after the hook, accents on part changes, outro under the CTA.
+  // Original music composed on the real edit: drums when the value starts, accents on part changes, outro under the CTA.
   let music: string | undefined;
   if (spec.music.mode !== 'aucune') {
     const file = path.join(dir, 'music.wav');
     const partCuts = scenes.filter((s, i) => i > 0 && s.beat !== scenes[i - 1].beat).map((s) => s.start);
     const cta = scenes.find((s) => s.beat === 'cta');
-    composeMusic(file, {mood: spec.music.mood, seconds: duration + 0.4, seed: parseInt(sha256(id + 'music').slice(0, 8), 16), cues: {drop: scenes.find((s) => s.beat === 'story')?.start ?? scenes[1]?.start ?? 2, cuts: partCuts.filter((c) => c !== cta?.start), outro: cta?.start}, fadeIn: audio.fadeIn, fadeOut: audio.fadeOut});
+    composeMusic(file, {mood: spec.music.mood, seconds: duration + 0.4, seed: parseInt(sha256(id + 'music').slice(0, 8), 16), cues: {drop: scenes.find((s) => s.beat === 'value')?.start ?? scenes[1]?.start ?? 2, cuts: partCuts.filter((c) => c !== cta?.start), outro: cta?.start}, fadeIn: audio.fadeIn, fadeOut: audio.fadeOut});
     const assetId = recordAsset(db, {kind: 'music', provider: 'viral-synth', sourceId: `${id}:music`, file, license: 'Création originale de la machine (synthèse note par note, aucun échantillon ni morceau tiers) : publiable sur tous les réseaux', commercialOk: true, meta: {mood: spec.music.mood, seconds: duration}});
     db.run("DELETE FROM slideshow_assets WHERE slideshow_id = ? AND role = 'musique'", id);
     linkAsset(db, id, assetId, 'musique');

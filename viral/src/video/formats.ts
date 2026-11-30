@@ -255,13 +255,14 @@ export const VIDEO_FORMATS: Record<VideoFormatId, VideoFormatDef> = {
     broll: ['abstract light', 'city night', 'desk lamp'],
   },
   /**
-   * The format of every new video since 29/11/2026: real vertical video in the 7-part composition (HOOK → CTA),
-   * cut into full-screen moving shots with camera moves and transitions (cinema engine, src/video/cinema.ts).
+   * The format of every new video since 29/11/2026: real vertical video in the mandatory composition (6 parts since
+   * 30/11/2026, from the hook to the call to action), cut into full-screen moving shots with camera moves and
+   * transitions (cinema engine, src/video/cinema.ts).
    */
   cinema: {
     id: 'cinema',
-    label: 'Cinéma en 7 temps',
-    description: 'Vraie vidéo verticale : plans vidéo plein écran qui changent toutes les 1,5 à 3 s, mouvements de caméra, transitions, schémas animés, démonstration du produit, titres animés et sous-titres dynamiques, dans la composition obligatoire en 7 temps (accroche → curiosité → histoire → valeur → réponse → produit → appel à l’action).',
+    label: 'Cinéma en 6 temps',
+    description: 'Vraie vidéo verticale : plans vidéo plein écran qui changent toutes les 1,5 à 3 s, mouvements de caméra, transitions, schémas animés, démonstration du produit, titres animés et sous-titres dynamiques, dans la composition obligatoire en 6 temps (l’accroche → donner envie de continuer → apporter de la valeur → la révélation → présenter la solution → l’appel à l’action).',
     structures: ['erreurs', 'etapes', 'mythe-realite', 'avant-apres', 'definition', 'liste', 'faits'],
     voice: 'voix',
     visuals: 'stock',

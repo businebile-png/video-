@@ -19,7 +19,7 @@ import type {Transition, VideoSpec} from '../video/types.js';
 export type Dimension = 'hook' | 'narration' | 'montage' | 'musique' | 'cta' | 'hook-direct' | 'hook-question' | 'hook-surprise';
 export const DIMENSIONS: Dimension[] = ['hook', 'narration', 'montage', 'musique', 'cta'];
 /**
- * Variants of a cinema video (7-part composition), each changing ONE thing:
+ * Variants of a cinema video (6-part composition), each changing ONE thing:
  *   A — direct hook (an assertion)   B — hook as a question   C — hook with a surprising (verified) fact
  *   D — a more dynamic edit (shorter shots, more transitions)   E — another narration (voice and delivery)
  */
@@ -55,18 +55,21 @@ export async function variantSpec(db: Db, cfg: AppConfig, baseId: string, dim: D
     const c = spec.script.concept;
     if (dim === 'hook-direct' || dim === 'hook-question' || dim === 'hook-surprise') {
       if (!c) return null;
-      const {alternativeHook, scriptFromConcept, HOOK_LABEL} = await import('../video/narrative.js');
-      const wanted = dim === 'hook-question' ? (['question'] as const) : dim === 'hook-surprise' ? (['surprise'] as const) : (['affirmation', 'probleme'] as const);
-      if ((wanted as readonly string[]).includes(c.hookKind) && wanted.length === 1) return null;
-      const alt = wanted.map((k) => (k === c.hookKind ? null : alternativeHook(c, k, seed))).find(Boolean);
+      const {alternativeHook, scriptFromConcept, upgradeConcept, HOOK_LABEL} = await import('../video/narrative.js');
+      // Videos written with the earlier 7 parts are re-read in the 6 parts (their hook kind maps to the closest one).
+      const base = upgradeConcept(c);
+      const wanted = dim === 'hook-question' ? (['question'] as const) : dim === 'hook-surprise' ? (['surprise'] as const) : (['affirmation', 'situation'] as const);
+      if ((wanted as readonly string[]).includes(base.hookKind) && wanted.length === 1) return null;
+      const alt = wanted.map((k) => (k === base.hookKind ? null : alternativeHook(base, k, seed))).find(Boolean);
       if (!alt) return null;
       const {profileFor} = await import('../video/platforms.js');
       const profile = profileFor(cfg, account);
-      const c2 = {...c, hookKind: alt.kind, hook: alt.hook, hookFactIds: alt.factIds, payoff: alt.payoff, demo: alt.demo};
+      const c2 = {...base, hookKind: alt.kind, hook: alt.hook, hookFactIds: alt.factIds, hookGraphic: alt.hookGraphic, reveal: alt.reveal, curiosity: alt.curiosity};
       const script = scriptFromConcept(c2, {duration: spec.duration, cta: profile.cta, linkHint: profile.linkHint, hashtags: spec.script.hashtags, seed});
       script.topicLabel = spec.script.topicLabel;
       v.script = script;
-      return {spec: v, description: `accroche « ${HOOK_LABEL[alt.kind]} » : « ${alt.hook} » (au lieu de « ${c.hook} »)`};
+      const also = alt.curiosity !== base.curiosity ? ` ; la phrase qui suit l’accroche s’adapte : « ${alt.curiosity} »` : '';
+      return {spec: v, description: `accroche « ${HOOK_LABEL[alt.kind]} » : « ${alt.hook} » (au lieu de « ${base.hook} »)${also}`};
     }
     if (dim === 'montage') {
       const pace = (spec as any).pace === 'dynamique' ? 'calme' : 'dynamique';

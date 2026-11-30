@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {tmpDb} from './helpers.js';
-import {BEATS, HOOK_KINDS, allConcepts, alternativeHook, buildConcept, checkComposition, scriptFromConcept, spokenBody} from '../src/video/narrative.js';
+import {BEATS, HOOK_KINDS, allConcepts, alternativeHook, beatOf, buildConcept, checkComposition, isLegacyComposition, scriptFromConcept, spokenBody, upgradeConcept} from '../src/video/narrative.js';
 import {attachPunctuation, motionReport, planShots, sceneTimes} from '../src/video/cinema.js';
 import {pickClip, type StockClip} from '../src/video/stock.js';
 import {createCinemaProject, pickConcepts, usedConcepts} from '../src/video/concepts.js';
@@ -17,48 +17,78 @@ import type {VideoSpec, VoiceTrack} from '../src/video/types.js';
 
 const opts = {duration: 45 as const, cta: 'Lien en bio', linkHint: 'bio', hashtags: ['#business'], seed: 't'};
 
-describe('composition en 7 temps', () => {
+describe('composition en 6 temps', () => {
   const all = allConcepts('test', 45);
-  it('des centaines de concepts honnêtes, tous types d’accroche', () => {
-    expect(all.length).toBeGreaterThan(200);
+  it('des concepts honnêtes pour les quatre types d’accroche', () => {
+    expect([...HOOK_KINDS]).toEqual(['question', 'surprise', 'affirmation', 'situation']);
+    expect(all.length).toBeGreaterThan(150);
     for (const k of HOOK_KINDS) expect(all.some((c) => c.hookKind === k)).toBe(true);
     expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
   });
-  it('chaque script a les 7 parties dans l’ordre, une accroche courte et un produit appuyé sur des faits', () => {
+  it('chaque script a les 6 parties dans l’ordre : accroche courte, suite annoncée, valeur, révélation, solution vérifiée, lien', () => {
+    expect([...BEATS]).toEqual(['hook', 'curiosity', 'value', 'reveal', 'solution', 'cta']);
     for (const c of all) {
       const s = scriptFromConcept(c, opts);
       expect(checkComposition(s)).toEqual([]);
       const order = [...new Set(s.beats)];
       expect(order).toEqual([...BEATS]);
       const text = s.scenes.map((x) => x.narration).join(' ');
-      // The machine's own frames (hook, open loop) never claim what nobody measured.
+      // The machine's own frames (hook, part 2) never claim what nobody measured.
       const frames = s.scenes.filter((x) => x.beat === 'hook' || x.beat === 'curiosity').map((x) => x.narration).join(' ');
-      expect(frames).not.toMatch(/presque personne|la plupart|tout le monde|change tout|garanti|argent facile/i);
+      expect(frames).not.toMatch(/presque personne|personne ne (te )?parle|la plupart|tout le monde|change tout|complètement|garanti|argent facile/i);
       if (/\b(Inès|Malik|Sarah|Paul|Léa)\b/.test(text)) expect(text).toMatch(/Exemple fictif/);
-      expect(s.scenes.find((x) => x.beat === 'bridge')!.factIds.length).toBeGreaterThan(0);
+      // Part 5 names the need and the product, with verified facts; part 6 invites to check the link to discover it.
+      const sol = s.scenes.find((x) => x.beat === 'solution')!;
+      expect(sol.factIds.length).toBeGreaterThan(0);
+      expect(sol.narration).toMatch(/^(Pour |Si tu as besoin )/);
+      expect(sol.narration).toMatch(/Systeme\.io/);
+      expect(s.scenes[s.scenes.length - 1].narration).toBe('Pour découvrir Systeme.io, consulte le lien dans ma bio.');
+      // The reveal is new information: never an item said again, never two colons.
+      const reveal = s.scenes.find((x) => x.beat === 'reveal')!.narration;
+      expect((reveal.match(/ :/g) ?? []).length).toBe(1);
+      for (const it of c.items) if (it.body) expect(reveal.toLowerCase()).not.toContain(it.body.toLowerCase().replace(/[.!?]$/, ''));
     }
+    // Part 2 in the « Et pourtant… » style whenever the hook sets up a contrast.
+    expect(all.filter((c) => /Et pourtant/.test(c.curiosity)).length).toBeGreaterThan(40);
+    expect(scriptFromConcept(all[0], {...opts, linkHint: 'chaîne'}).scenes.at(-1)!.narration).toBe('Pour découvrir Systeme.io, consulte le lien sur ma chaîne.');
   });
-  it('refuse une vidéo sans toutes ses parties ou dans le désordre', () => {
+  it('refuse une vidéo sans toutes ses parties, dans le désordre, ou sans invitation à consulter le lien', () => {
     const c = all[0];
     const s = scriptFromConcept(c, opts);
-    expect(checkComposition({...s, beats: s.beats.filter((b) => b !== 'payoff')} as any)[0]).toMatch(/PAYOFF/);
+    expect(checkComposition({...s, beats: s.beats.filter((b) => b !== 'reveal')} as any)[0]).toMatch(/La révélation/);
     expect(checkComposition({...s, beats: [...s.beats].reverse()} as any).join(' ')).toMatch(/ordre/);
     expect(checkComposition({scenes: [{narration: 'x'}]} as any)[0]).toMatch(/ancien format/);
+    const noLink = {...s, scenes: s.scenes.map((x) => (x.beat === 'cta' ? {...x, narration: 'Abonne-toi.'} : x))};
+    expect(checkComposition(noLink as any).join(' ')).toMatch(/lien/);
+  });
+  it('les vidéos écrites en 7 temps se lisent dans les 6 parties', () => {
+    const legacy = ['hook', 'curiosity', 'story', 'value', 'payoff', 'bridge', 'cta'];
+    expect(legacy.map(beatOf)).toEqual(['hook', 'curiosity', 'value', 'value', 'reveal', 'solution', 'cta']);
+    const scenes = legacy.map((b) => ({beat: b, narration: b === 'bridge' ? 'Côté outil : Systeme.io.' : b === 'cta' ? 'Le lien est dans ma bio.' : 'x', factIds: b === 'bridge' ? ['feature.funnels'] : []}));
+    expect(checkComposition({scenes, beats: legacy} as any)).toEqual([]);
+    expect(isLegacyComposition({beats: legacy})).toBe(true);
+    const old = upgradeConcept({id: 'x', hookKind: 'probleme', hook: 'h', payoff: 'La solution : y.', bridge: {text: 'Côté outil : Systeme.io.', factIds: ['feature.funnels']}, demo: 'split'});
+    expect(old.hookKind).toBe('situation');
+    expect(old.reveal).toBe('La solution : y.');
+    expect(old.solution.factIds).toEqual(['feature.funnels']);
   });
   it('une flèche se dit « déclencheur / action »', () => {
     expect(spokenBody('Inscription → e-mail de bienvenue avec le cadeau promis.')).toBe('Déclencheur : inscription. Action : e-mail de bienvenue avec le cadeau promis.');
   });
-  it('une variante d’accroche ne change que l’accroche (et l’annonce de la réponse)', () => {
-    const c = buildConcept({topic: 'tunnel-de-vente', angle: 'erreurs', hookKind: 'probleme', seed: 'v'})!;
+  it('une variante d’accroche ne change que l’accroche (et l’annonce de la révélation)', () => {
+    const c = buildConcept({topic: 'tunnel-de-vente', angle: 'erreurs', hookKind: 'situation', seed: 'v'})!;
     const alt = alternativeHook(c, 'question', 'v')!;
     expect(alt.kind).toBe('question');
     expect(alt.hook).not.toBe(c.hook);
-    expect(alt.payoff.replace(/^[^:]*:/, '')).toBe(c.payoff.replace(/^[^:]*:/, ''));
+    expect(alt.reveal.replace(/^[^:]*:/, '')).toBe(c.reveal.replace(/^[^:]*:/, ''));
+    // « Et pourtant… » follows a situation, not a question: part 2 adapts with the hook.
+    if (/pourtant/i.test(c.curiosity)) expect(alt.curiosity).not.toMatch(/pourtant/i);
   });
 });
 
 describe('moteur cinéma', () => {
-  const c = buildConcept({topic: 'liste-email', angle: 'astuces', hookKind: 'demonstration', seed: 'p'})!;
+  // A « two ways of doing it » hook: the split-screen diagram is the first shot.
+  const c = allConcepts('test', 45).find((x) => x.hookGraphic === 'split' && x.demo)!;
   const script = scriptFromConcept(c, opts);
   // A fake narration: every scene 3 to 6 seconds, words evenly spread.
   let t = 0;
@@ -81,7 +111,9 @@ describe('moteur cinéma', () => {
     const {duration} = sceneTimes(voice, script.scenes.length);
     expect(shots.length).toBeGreaterThan(script.scenes.length);
     expect(shots[0].transition).toBe('cut');
-    expect(shots[0].kind).toBe('graphic'); // demonstration hook → animated diagram first
+    expect(shots[0].kind).toBe('graphic'); // split hook → animated diagram first
+    // « La révélation » shows the topic's animated demonstration.
+    expect(shots.some((s) => s.beat === 'reveal' && s.kind === 'graphic' && s.graphic === c.demo)).toBe(true);
     for (const s of shots) expect(s.end - s.start).toBeGreaterThan(0.79);
     expect(shots.some((s) => s.kind === 'product')).toBe(true);
     expect(new Set(shots.filter((s) => s.kind === 'footage').map((s) => s.camera)).size).toBeGreaterThan(2);
@@ -119,20 +151,33 @@ describe('projets, classement, gagnantes, commerce', () => {
     expect(next.some((x) => x.concept.id === p.concept.id)).toBe(false);
     const {spec} = loadSpec(db, id);
     expect(spec.format).toBe('cinema');
-    expect(spec.script.beats).toContain('payoff');
+    expect(spec.script.beats).toContain('reveal');
     expect(db.get('SELECT caption FROM slideshows WHERE id = ?', id)?.caption).toMatch(/^Publicité/);
+  });
+  it('recompose une vidéo sur place (même identifiant), jamais une vidéo programmée', () => {
+    const {db, cfg} = tmpDb();
+    const a = buildConcept({topic: 'automatisation', angle: 'methode', hookKind: 'situation', seed: 'r'})!;
+    const b = buildConcept({topic: 'automatisation', angle: 'methode', hookKind: 'question', seed: 'r'})!;
+    const id = createCinemaProject(db, cfg, 'tiktok-12eure21', a, {duration: 45});
+    expect(createCinemaProject(db, cfg, 'tiktok-12eure21', b, {duration: 45, existingId: id})).toBe(id);
+    expect(loadSpec(db, id).spec.script.concept!.id).toBe(b.id);
+    expect(db.get('SELECT hook, status FROM slideshows WHERE id = ?', id)).toMatchObject({hook: b.hook, status: 'draft'});
+    db.run("UPDATE slideshows SET status = 'scheduled' WHERE id = ?", id);
+    expect(() => createCinemaProject(db, cfg, 'tiktok-12eure21', a, {duration: 45, existingId: id})).toThrow(/programmée ou publiée/);
   });
   it('variantes A/B du moteur cinéma : une seule chose change', async () => {
     const {db, cfg} = tmpDb();
-    const c = buildConcept({topic: 'tunnel-de-vente', angle: 'erreurs', hookKind: 'probleme', seed: 'ab'})!;
+    const c = buildConcept({topic: 'tunnel-de-vente', angle: 'erreurs', hookKind: 'situation', seed: 'ab'})!;
     const id = createCinemaProject(db, cfg, 'tiktok-12eure21', c, {duration: 45});
     const base = loadSpec(db, id).spec;
     expect(CINEMA_DIMENSIONS).toEqual(['hook-direct', 'hook-question', 'hook-surprise', 'montage', 'narration']);
     const q = (await variantSpec(db, cfg, id, 'hook-question'))!;
     expect(q.spec.script.hook).not.toBe(base.script.hook);
-    // Everything between the hook and the payoff is identical; the payoff keeps its answer (only its lead follows the hook).
-    expect(q.spec.script.scenes.slice(1, -3).map((s) => s.narration)).toEqual(base.script.scenes.slice(1, -3).map((s) => s.narration));
-    const body = (x: VideoSpec) => x.script.scenes.find((s) => s.beat === 'payoff')!.narration.replace(/^[^:]*:/, '');
+    // The value is identical; the reveal keeps its answer (only its lead follows the hook); the solution and the
+    // call to action do not move.
+    expect(q.spec.script.scenes.slice(2, -3).map((s) => s.narration)).toEqual(base.script.scenes.slice(2, -3).map((s) => s.narration));
+    expect(q.spec.script.scenes.slice(-2).map((s) => s.narration)).toEqual(base.script.scenes.slice(-2).map((s) => s.narration));
+    const body = (x: VideoSpec) => x.script.scenes.find((s) => s.beat === 'reveal')!.narration.replace(/^[^:]*:/, '');
     expect(body(q.spec)).toBe(body(base));
     const m = (await variantSpec(db, cfg, id, 'montage'))!;
     expect((m.spec as any).pace).toBe('dynamique');

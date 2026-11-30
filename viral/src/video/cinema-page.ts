@@ -5,7 +5,7 @@ import type {CinemaTimeline} from './cinema.js';
  * The page the cinema engine films frame by frame (Web Animations, paused and seeked to each frame: deterministic).
  * Layers, bottom to top: the shots (full-screen footage with a camera move, animated diagrams, the product capture
  * in a browser frame), the transitions between them, part overlays (story lower third, numbered item card, split
- * comparison, product name), kinetic titles (hook, payoff, call to action), dynamic captions, the colour grade
+ * comparison, product name), kinetic titles (hook, reveal, call to action), dynamic captions, the colour grade
  * (look), grain and vignette, then the HUD (« Publicité », handle, progress).
  */
 
@@ -329,10 +329,10 @@ window.__video = (tl, opt) => {
     if (sc.beat === 'curiosity') {
       const c = $('div', 'teaser', over); $('i', '', c, '?'); $('span', '', c, 'La réponse arrive');
       showOnFootage(c, t0, t1); anim(c, [{transform: 'translateX(-50%) translateY(-40px) scale(.8)', opacity: 0}, {transform: 'translateX(-50%)', opacity: 1}], t0, 0.4, E_BACK);
-    } else if (sc.beat === 'story' && (tx.label || tx.note)) {
+    } else if ((sc.part === 'story' || sc.beat === 'story') && (tx.label || tx.note)) {
       const c = $('div', 'lower', over); $('b', '', c, tx.label || 'Exemple'); if (tx.note) $('span', '', c, tx.note);
       showOnFootage(c, t0, t1); anim(c, [{transform: 'translateX(-40px)', opacity: 0}, {transform: 'none', opacity: 1}], t0, 0.45, E_OUT);
-    } else if (sc.beat === 'value') {
+    } else if (sc.beat === 'value' && sc.part !== 'story') {
       if (tx.left !== undefined && tx.right !== undefined) {
         const c = $('div', 'vs', over); const a = $('div', 'a', c); $('small', '', a, tx.leftLabel || 'Avant'); a.appendChild(document.createTextNode(tx.left));
         const b = $('div', 'b', c); $('small', '', b, tx.rightLabel || 'Après'); b.appendChild(document.createTextNode(tx.right));
@@ -344,7 +344,7 @@ window.__video = (tl, opt) => {
         const t = $('div', 't', c); if (tx.label) $('span', 'l', t, tx.label); t.appendChild(document.createTextNode(tx.title));
         showOnFootage(c, t0, t1); anim(c, [{transform: 'translateY(-30px) scale(.92)', opacity: 0}, {transform: 'none', opacity: 1}], t0, 0.45, E_BACK);
       }
-    } else if (sc.beat === 'bridge') {
+    } else if (sc.beat === 'solution' || sc.beat === 'bridge') {
       const c = $('div', 'prod', over); $('b', '', c, 'Systeme.io'); $('span', '', c, 'Lien affilié');
       show(c, t0, t1); anim(c, [{transform: 'translateY(-30px)', opacity: 0}, {transform: 'none', opacity: 1}], t0 + 0.1, 0.45, E_BACK);
     } else if (sc.beat === 'cta') {
@@ -355,7 +355,7 @@ window.__video = (tl, opt) => {
     }
     void i;
   });
-  // ── Kinetic titles (hook, payoff, CTA lines) and dynamic captions ───────────────────────────────────────────
+  // ── Kinetic titles (hook, reveal, CTA lines) and dynamic captions ───────────────────────────────────────────
   const titles = document.getElementById('titles');
   const capBox = document.getElementById('captions');
   (tl.captions || []).forEach((cap) => {

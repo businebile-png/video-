@@ -1,27 +1,35 @@
 # Viral Video Intelligence Engine
 
 Depuis le 29/11/2026, la machine ne fabrique plus de carrousels ni de « diaporamas » : **chaque nouvelle vidéo est
-une vraie vidéo verticale**, montée plan par plan, dans une **composition obligatoire en 7 temps**. Ce document dit
-ce qui est réellement opérationnel, comment s'en servir, et ce qui ne l'est pas (et pourquoi).
+une vraie vidéo verticale**, montée plan par plan, dans une **composition obligatoire en 6 temps** (depuis le
+30/11/2026 ; elle remplace les 7 temps du 29/11). Ce document dit ce qui est réellement opérationnel, comment s'en
+servir, et ce qui ne l'est pas (et pourquoi).
 
 ## 1. La composition obligatoire (toutes les nouvelles vidéos)
 
-| # | Partie | Rôle | Durée indicative |
-|---|---|---|---|
-| 1 | HOOK | accroche dite dès la première image : question intrigante, information surprenante (vérifiée), problème concret, démonstration visuelle, contraste ou affirmation intéressante | 0 à 3 s |
-| 2 | CURIOSITY GAP | une raison de rester (« la réponse arrive à la fin »), jamais une fausse promesse | 3 à 7 s |
-| 3 | STORYTELLING | un personnage fictif **annoncé comme tel** (« Exemple fictif · Inès, personnage fictif ») ou une situation « Imagine… » | 7 à 20 s |
-| 4 | VALUE DELIVERY | étapes, erreurs et corrections, idées reçues et réalités, avant / après, ou faits vérifiés du produit | selon le contenu |
-| 5 | PAYOFF | la réponse promise par l'accroche (« La réponse : … ») | selon le contenu |
-| 6 | PRODUCT BRIDGE | Systeme.io, seulement avec des faits vérifiés (`data/facts/`) | selon le contenu |
-| 7 | CTA | le lien affilié (« Le lien est dans ma bio » / « sur ma chaîne ») | fin |
+| # | Partie | Rôle | Exemple produit par la machine | Durée indicative |
+|---|---|---|---|---|
+| 1 | L'accroche | attirer immédiatement l'attention : une **question**, une **surprise** (fait vérifié), une **affirmation intrigante** ou une **situation inattendue** | « Imagine : des visiteurs tous les jours, et aucune vente. » | 0 à 3 s |
+| 2 | Donner envie de continuer | une information qui donne envie de connaître la suite, souvent en contraste « Et pourtant… » | « Et pourtant, ça se corrige. Je te montre comment. » | 3 à 6 s |
+| 3 | Apporter de la valeur | expliquer, raconter (personnage fictif **annoncé comme tel** ou situation « Imagine… »), démontrer ou présenter : étapes, erreurs et corrections, idées reçues, avant / après, faits vérifiés ; un nouveau plan toutes les 1,5 à 3 s | « Erreur 1 : … » | selon le contenu |
+| 4 | La révélation | l'information la plus intéressante : la réponse à l'accroche, avec la **démonstration animée** du sujet (tunnel, flux d'automatisation, boîte de réception, modules…) quand il en a une | « La clé : on achète plus facilement à quelqu'un qu'on connaît déjà. » | selon le contenu |
+| 5 | Présenter la solution | Systeme.io introduit naturellement, **avec le besoin auquel il répond**, seulement avec des faits vérifiés (`data/facts/`) | « Pour construire ton tunnel de vente, tu peux utiliser Systeme.io : tu crées tes tunnels à partir de modèles. » | selon le contenu |
+| 6 | L'appel à l'action | inviter clairement à consulter le lien en bio pour découvrir le produit (« sur ma chaîne » pour YouTube) ; mention « Publicité » à l'écran | « Pour découvrir Systeme.io, consulte le lien dans ma bio. » | fin |
 
-Le contrôle qualité **refuse** une vidéo à qui il manque une partie, dont les parties sont dans le désordre, dont le
-produit n'a pas de fait vérifié, ou qui serait faite uniquement d'images fixes.
+Le contrôle qualité **refuse** une vidéo à qui il manque une partie, dont les parties sont dans le désordre, dont la
+solution ne s'appuie sur aucun fait vérifié ou ne nomme pas le produit, dont l'appel à l'action n'invite pas à
+consulter le lien, ou qui serait faite uniquement d'images fixes.
+
+**Accroches honnêtes.** L'exemple « Personne ne te parle de cette méthode… » affirme quelque chose que personne n'a
+mesuré : la machine garde le style (accroche intrigante, puis « Et pourtant… ») sans l'affirmation invérifiable.
+Les tournures « personne ne te parle de… », « la plupart des gens… », « tout le monde… », « ça change tout »,
+« complètement » sont refusées dans l'accroche et dans la partie 2.
 
 Les textes viennent de la bibliothèque vérifiée (15 sujets) et de tournures originales écrites pour cette
-composition : **257 concepts honnêtes** (sujet × angle × type d'accroche) à 45 s. Aucun chiffre inventé, aucun
-« la plupart des gens… », aucun texte de concurrent. Un concept déjà fait par un compte n'y est jamais refait.
+composition : **184 concepts honnêtes** (sujet × angle × type d'accroche) à 45 s. Aucun chiffre inventé, aucun texte de
+concurrent. Un concept déjà fait par un compte n'y est jamais refait. Les vidéos écrites en 7 temps restent lisibles
+(l'histoire compte dans la valeur, la réponse dans la révélation, le passage au produit dans la solution) ; le
+contrôle qualité les signale pour qu'elles soient recomposées avant toute nouvelle publication.
 
 ## 2. Le moteur cinéma (montage)
 
@@ -29,7 +37,7 @@ composition : **257 concepts honnêtes** (sujet × angle × type d'accroche) à 
   normal, dynamique), coupes posées sur le début d'un mot.
 - **Plans vidéo plein écran** (Pixabay, licence vérifiée, usage commercial) : il faut d'abord que *tous* les mots de
   la recherche soient dans les étiquettes du plan ; armes, armée, religion, drapeaux, fonds verts, logos de réseaux,
-  images de richesse sont exclus ; aucune personne filmée pendant le passage au produit.
+  images de richesse sont exclus ; aucune personne filmée pendant la solution ni l'appel à l'action.
 - **Mouvements de caméra** sur chaque plan : avancée, recul, panoramiques, bascules, dérive.
 - **Transitions** : coupe sur le mot, filé (whip), zoom traversant, flash, glitch, poussée, fondu, flare de lumière,
   chacune avec son effet sonore.
@@ -37,7 +45,7 @@ composition : **257 concepts honnêtes** (sujet × angle × type d'accroche) à 
   avant / après en écran partagé, page qui se construit, modules de formation, réseau des fonctions.
 - **Démonstration du produit** : la vraie page des tarifs (capture officielle datée) dans une fenêtre de navigateur,
   défilement, zoom sur la formule, cadre rouge sur le prix, curseur qui clique.
-- **Titres animés** pour l'accroche et la réponse, **sous-titres dynamiques** (le mot dit s'allume en blanc), mention
+- **Titres animés** pour l'accroche, la révélation et l'appel à l'action, **sous-titres dynamiques** (le mot dit s'allume en blanc), mention
   « Publicité » et pseudo à l'écran tout le temps, grain, vignette, étalonnage par ambiance (nuit, chaud, clair,
   froid, contraste).
 - **Son** : voix Estelle (Pocket TTS, licence commerciale), musique originale composée sur les coupes, effets
@@ -103,7 +111,7 @@ plus les plafonds de chaque compte), **validation manuelle** possible pour toute
 ## 7. Commandes
 
 ```bash
-npm run viral -- composition                      # les 7 temps
+npm run viral -- composition                      # les 6 temps
 npm run viral -- concepts --account tiktok-12eure21 --quantity 10      # aperçu des prochains concepts
 npm run viral -- video:concept --account tiktok-12eure21 --produce     # une vidéo complète
 npm run viral -- factory:run --account tiktok-12eure21 --quantity 25   # un lot (10, 25, 50, 100, 250…)
@@ -146,4 +154,4 @@ Une première version de la troisième vidéo répétait trois fois le même fai
 | Clics par vidéo sur TikTok / Reels / Shorts | partiel | pas de lien cliquable dans ces publications : attribution au compte (lien de bio) sauf lien propre à la vidéo (SmartLink, page de lien) |
 | Ventes et commissions Systeme.io | import manuel | pas d'API publique pour les affiliés : export CSV du tableau de bord ou saisie |
 | 50 000 vidéos analysées | partiel | limité par les crédits Firecrawl et l'absence de clé YouTube Data API |
-| Vidéos programmées avant le 29/11 | ancien moteur | les 60 publications déjà programmées (27 TikTok, 14 YouTube, 19 Instagram) gardent leur montage ; les nouvelles suivent la composition en 7 temps |
+| Vidéos programmées avant le 29/11 | ancien moteur | les 60 publications déjà programmées (27 TikTok, 14 YouTube, 19 Instagram) gardent leur montage ; les nouvelles suivent la composition en 6 temps |

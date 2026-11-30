@@ -16,7 +16,7 @@ import {spokenTokens} from './voice.js';
 import type {Caption} from './timeline.js';
 import {unsafeTags} from './stock.js';
 import {assetsOf} from './media.js';
-import {checkComposition} from './narrative.js';
+import {checkComposition, isLegacyComposition} from './narrative.js';
 import {autopilot} from '../core/control.js';
 import {motionReport} from './cinema.js';
 
@@ -223,9 +223,10 @@ export function runVideoQc(db: Db, cfg: AppConfig, id: string, aspect?: string):
   if (spell.length) warn('script', `orthographe à relire dans la narration : ${spell.slice(0, 5).map((s) => s.word).join(', ')}`);
   for (const n of prod.notes ?? []) if (/repli|sans voix|aucune voix|plus courte/i.test(n)) warn('script', n);
   for (const l of rawLabels(spec.script)) err('script', `badge « ${l} » : identifiant technique affiché au lieu d’un titre`);
-  // Composition in 7 parts and real motion (cinema engine). A video made only of still pictures is refused.
+  // Composition in 6 parts and real motion (cinema engine). A video made only of still pictures is refused.
   if (spec.format === 'cinema') {
     for (const p of checkComposition(spec.script as any)) err('composition', p);
+    if (isLegacyComposition(spec.script as any)) warn('composition', 'écrite avec l’ancienne composition en 7 temps : recomposer en 6 temps avant toute nouvelle publication');
     const shots: Array<{kind: string; start: number; end: number}> = tl?.shots ?? spec.production?.shots ?? [];
     const m = motionReport(shots as any, duration);
     Object.assign(measures, m);

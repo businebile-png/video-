@@ -2,6 +2,7 @@ import type {Db} from '../core/db.js';
 import {nowIso, parseJson} from '../core/util.js';
 import {wordCount} from '../core/text.js';
 import {durationBucket} from '../analytics/learn.js';
+import {BEATS, LEGACY_BEATS, beatOf} from '../video/narrative.js';
 
 /**
  * Video intelligence: one card per analysed video (ours and the competitors' public videos), its categories,
@@ -223,16 +224,19 @@ function scoreCard(db: Db, r: Row, ctx: {platformEng: number[]; platformRet: num
     s.engagement = {value: r1(pr !== null ? pr * 100 : clamp(er * 1000)), basis: 'mesuré', detail: `${Math.round(er * 10000) / 100} interactions pondérées pour 100 vues${pr !== null ? ` (rang ${Math.round(pr * 100)} % sur ${r.platform})` : ''}`};
   } else s.engagement = absent(num(r.views) === null ? 'vues inconnues' : 'moins de 20 vues');
 
-  // STORYTELLING — our 7-part composition, or the narrative signals of a transcript.
-  const beats: string[] = spec?.script?.beats ?? [];
-  if (beats.length) {
-    const want = ['hook', 'curiosity', 'story', 'value', 'payoff', 'bridge', 'cta'];
-    const have = want.filter((b) => beats.includes(b)).length;
-    s.storytelling = {value: r1((have / 7) * 100), basis: 'estimé', detail: `${have}/7 parties de la composition (${spec?.script?.concept?.story?.kind === 'fictif' ? 'histoire d’un personnage fictif' : spec?.script?.concept?.story ? 'situation imaginée' : 'sans histoire'})`};
+  // STORYTELLING — our 6-part composition (videos written with the earlier 7 parts are read in the 6), or the
+  // narrative signals of a transcript.
+  const rawBeats: string[] = spec?.script?.beats ?? [];
+  if (rawBeats.length) {
+    const beats = new Set(rawBeats.map((b) => beatOf(b)).filter(Boolean) as string[]);
+    const have = BEATS.filter((b) => beats.has(b)).length;
+    const told = spec?.script?.concept?.story?.kind === 'fictif' ? 'valeur racontée par un personnage fictif' : spec?.script?.concept?.story ? 'valeur racontée par une situation imaginée' : 'valeur expliquée directement';
+    const legacy = rawBeats.some((b) => b in LEGACY_BEATS);
+    s.storytelling = {value: r1((have / BEATS.length) * 100), basis: 'estimé', detail: `${have}/${BEATS.length} parties de la composition (${told})${legacy ? ', écrite en 7 temps (avant les 6 parties)' : ''}`};
   } else if (spec?.script?.scenes?.length) {
     const roles = new Set<string>(spec.script.scenes.map((x: any) => x.role));
     const v = (roles.has('hook') ? 25 : 0) + (roles.has('story') ? 25 : 0) + (roles.has('twist') || roles.has('compare') ? 15 : 0) + (roles.has('point') ? 15 : 0) + (roles.has('cta') ? 20 : 0);
-    s.storytelling = {value: v, basis: 'estimé', detail: 'ancien format (avant la composition en 7 temps)'};
+    s.storytelling = {value: v, basis: 'estimé', detail: 'ancien format (avant la composition en 6 temps)'};
   } else if (vf) {
     const v = 35 * (vf.storytelling ?? 0) + (vf.structure && vf.structure !== 'inconnue' ? 25 : 0) + (vf.conclusion === 'appel' || vf.conclusion === 'question' ? 20 : vf.conclusion === 'chute' ? 15 : 0) + (vf.first3s ? 20 : 0);
     s.storytelling = {value: r1(clamp(v)), basis: 'estimé', detail: `transcription : structure ${vf.structure ?? '?'}, conclusion ${vf.conclusion ?? '?'}`};
@@ -271,13 +275,13 @@ function scoreCard(db: Db, r: Row, ctx: {platformEng: number[]; platformRet: num
     s.conversion = {value: r1(v), basis: 'mesuré', detail: `${aff.clicks ?? 0} clic(s), ${aff.leads ?? 0} inscrit(s), ${aff.sales ?? 0} vente(s) sur son propre lien${per1k !== null ? `, ${Math.round(per1k * 10) / 10} clics pour 1 000 vues` : ''}`};
   } else s.conversion = absent(r.is_own ? (aff.link ? 'aucun clic importé pour le lien de cette vidéo' : 'pas de lien propre à cette vidéo (attribution au compte seulement)') : 'données de clics des concurrents inexistantes');
 
-  // COMMERCIAL POTENTIAL — fit with the product: product bridge with verified facts, a call to action, a buyer-intent topic.
+  // COMMERCIAL POTENTIAL — fit with the product: the solution part with verified facts, a call to action, a buyer-intent topic.
   const cta = spec?.script?.cta ?? r.cta_type ?? vf?.ctaType ?? null;
   const productTopic = /tunnel|capture|liste|email|formation|produit|automat|webinaire|systeme|affili|vente|cadeau/i.test(`${spec?.script?.topic ?? r.topic ?? ''} ${hookText ?? ''}`);
-  const bridge = (spec?.script?.beats ?? []).includes('bridge');
+  const bridge = (spec?.script?.beats ?? []).some((b: string) => beatOf(b) === 'solution');
   const facts = (spec?.script?.factIds ?? []).length;
   const v = (productTopic ? 40 : 15) + (cta && cta !== 'aucun' ? 25 : 0) + (bridge ? 20 : 0) + (facts ? 15 : 0);
-  s.commercial = {value: clamp(v), basis: 'estimé', detail: `${productTopic ? 'sujet proche du produit' : 'sujet éloigné du produit'}, ${cta && cta !== 'aucun' ? 'appel à l’action présent' : 'sans appel à l’action'}${bridge ? ', passage au produit' : ''}${facts ? `, ${facts} fait(s) vérifié(s)` : ''}`};
+  s.commercial = {value: clamp(v), basis: 'estimé', detail: `${productTopic ? 'sujet proche du produit' : 'sujet éloigné du produit'}, ${cta && cta !== 'aucun' ? 'appel à l’action présent' : 'sans appel à l’action'}${bridge ? ', solution présentée (besoin et produit)' : ''}${facts ? `, ${facts} fait(s) vérifié(s)` : ''}`};
   return {scores: s, aff};
 }
 
@@ -483,7 +487,7 @@ export function classifyAll(db: Db, o: ClassifyOptions = {}): VideoCard[] {
       topic: spec?.script?.topicLabel ?? r.topic,
       hook: spec?.script?.hook ?? r.hook ?? vf?.firstSentence ?? null,
       hookType: spec?.script?.hookType ?? r.hook_type,
-      structure: spec?.script?.beats ? 'composition en 7 temps' : r.structure ?? vf?.structure ?? null,
+      structure: spec?.script?.beats ? ((spec.script.beats as string[]).some((b) => b in LEGACY_BEATS) ? 'composition en 7 temps (ancienne)' : 'composition en 6 temps') : r.structure ?? vf?.structure ?? null,
       editing: spec?.production?.shots ? `${spec.production.shots.length} plans, rythme ${spec.pace ?? 'normal'}, ambiance ${spec.template}` : spec ? 'cartes animées (ancien moteur)' : 'non mesuré (vidéo non téléchargée)',
       music: spec ? `${spec.music?.mood ?? '?'} (musique originale)` : vf?.music?.title ? `${vf.music.original ? 'son original' : 'musique'} : ${vf.music.title}` : 'inconnu',
       voice: spec ? `${spec.voice?.id ?? '?'} (voix de synthèse)` : vf?.wordsPerSecond ? `voix parlée, ${vf.wordsPerSecond} mots/s` : vf?.transcriptWords ? 'voix parlée' : 'inconnu',

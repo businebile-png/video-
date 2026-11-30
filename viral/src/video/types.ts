@@ -84,8 +84,13 @@ export interface VideoScene {
   /** Stock / AI visual request for this scene (keywords, never a brand or a person). */
   visual: {mode: VisualMode; query?: string; prompt?: string};
   factIds: string[];
-  /** Composition in 7 parts (cinema engine): the part this scene belongs to, and the shots wanted for it. */
-  beat?: import('./narrative.js').Beat;
+  /**
+   * Composition in 6 parts (cinema engine): the part this scene belongs to, and the shots wanted for it. Videos made
+   * before the 6 parts may carry the old beat names (story, payoff, bridge): read them through beatOf().
+   */
+  beat?: import('./narrative.js').Beat | import('./narrative.js').LegacyBeat;
+  /** Inside « Apporter de la valeur »: a scene that tells the example (story) or one that explains an item. */
+  part?: 'story' | 'item';
   shots?: import('./narrative.js').ShotIntent[];
 }
 
@@ -109,9 +114,9 @@ export interface VideoScript {
   /** Planned word budget and the words actually written. */
   words: {target: number; actual: number};
   notes: string[];
-  /** Composition in 7 parts (cinema engine): the concept, the part of each scene, the storyboard. */
+  /** Composition in 6 parts (cinema engine): the concept, the part of each scene, the storyboard. */
   concept?: import('./narrative.js').Concept;
-  beats?: import('./narrative.js').Beat[];
+  beats?: Array<import('./narrative.js').Beat | import('./narrative.js').LegacyBeat>;
   storyboard?: import('./narrative.js').StoryboardRow[];
 }
 

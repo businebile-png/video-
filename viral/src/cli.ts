@@ -128,7 +128,7 @@ async function main() {
       return out(queryPosts(db, {own: flags.own ? true : flags.market ? false : undefined, platform: flags.platform as string, limit: Number(flags.limit ?? 20), sort: (flags.sort as any) ?? 'score'}).items.map((p) => `${String(p.score).padStart(5)}  ${p.platform.padEnd(9)} @${(p.author ?? '').padEnd(22)} ${String(p.views ?? '-').padStart(8)} vues  ${p.hook_type?.padEnd(12)} ${String(p.hook ?? '').slice(0, 70)}`).join('\n'));
     case 'generate': {
       // The slideshow generator is stopped (29/11/2026): only real vertical videos are made now.
-      if (!flags['carrousel-quand-meme']) throw new Error('Générateur de carrousels arrêté : seules de vraies vidéos sont produites. Utilise « video:concept --account <id> --produce » (une vidéo en 7 temps) ou « factory:run --account <id> --quantity 10 » (un lot).');
+      if (!flags['carrousel-quand-meme']) throw new Error('Générateur de carrousels arrêté : seules de vraies vidéos sont produites. Utilise « video:concept --account <id> --produce » (une vidéo en 6 temps) ou « factory:run --account <id> --quantity 10 » (un lot).');
       if (!flags.account) throw new Error('--account requis (voir « accounts »)');
       const r = await generate(db, cfg, {
         accountId: String(flags.account),

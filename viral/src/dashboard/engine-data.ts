@@ -8,6 +8,7 @@ import {autopilot, generations} from '../core/control.js';
 import {openAlerts} from '../core/alerts.js';
 import {commercialLedger, commercialRanking, rankings} from '../affiliate/rankings.js';
 import {winnerLibrary, WINNER_LABEL} from '../experiments/winners.js';
+import {partName} from '../video/narrative.js';
 
 /**
  * Data of the engine's dashboard pages: the three rankings (general, commercial, creative) with the six commercial
@@ -69,7 +70,7 @@ export function rankingsPage(db: Db, cfg: AppConfig) {
       const v = (k: string) => sc[k]?.value ?? null;
       const montage = editScore(qc, spec);
       const parts = [v('hook'), v('storytelling'), v('visual'), v('audio'), montage, v('retention')].filter((x): x is number => x !== null);
-      return {video: s.id, nom: s.hook ?? s.title, compte: s.account_id, moteur: spec?.format === 'cinema' ? 'cinéma 7 temps' : 'ancien (cartes)', hook: v('hook'), storytelling: v('storytelling'), visuel: v('visual'), audio: v('audio'), montage, retention: v('retention'), moyenne: parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null};
+      return {video: s.id, nom: s.hook ?? s.title, compte: s.account_id, moteur: spec?.format === 'cinema' ? ((spec?.script?.beats ?? []).some((b: string) => ['story', 'payoff', 'bridge'].includes(b)) ? 'cinéma 7 temps (ancien)' : 'cinéma 6 temps') : 'ancien (cartes)', hook: v('hook'), storytelling: v('storytelling'), visuel: v('visual'), audio: v('audio'), montage, retention: v('retention'), moyenne: parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null};
     })
     .sort((a, b) => (b.moyenne ?? -1) - (a.moyenne ?? -1))
     .map((x, i) => ({position: i + 1, ...x}));
@@ -95,7 +96,7 @@ export function winnersLibraryPage(db: Db) {
       score: w.score,
       lecteur: mediaUrl(w.path),
       affiche: mediaUrl(w.poster_path),
-      script: (spec?.script?.scenes ?? []).map((s: any) => ({partie: s.beat ?? s.role, narration: s.narration})),
+      script: (spec?.script?.scenes ?? []).map((s: any) => ({partie: s.beat ? partName(s.beat, s.part) : s.role, narration: s.narration})),
       storyboard: spec?.script?.storyboard ?? null,
       caracteristiques: w.traits,
       statistiques: {mesures: w.metrics, publications: posts},
