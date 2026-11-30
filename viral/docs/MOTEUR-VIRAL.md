@@ -142,6 +142,38 @@ gagnantes** (lecteur, script, storyboard, statistiques, historique, variantes, t
 | Intégrations (29/11) | Zernio : 2 comptes sains (TikTok, YouTube) ; Metricool : marque connectée (Instagram, Threads, TikTok, YouTube) ; Pixabay et 20 voix locales opérationnels |
 | Suivi commercial | un lien suivi par vidéo (`sub=v-…`), lignes commerciales créées, « aucune donnée » tant que l'export du tableau de bord affilié n'est pas importé |
 
+## 8 bis. Diagnostic du 30/11/2026 : pourquoi les vidéos plafonnaient à 300 vues
+
+Mesures réelles de Zernio sur 19 vidéos TikTok (courbe de rétention seconde par seconde) :
+
+| Mesure | Valeur |
+|---|---|
+| Vues | 17 vidéos entre 205 et 284 (le groupe test de TikTok), une à 5, une en cours |
+| Spectateurs partis dès la 1re seconde | 29 à 57 % |
+| Partis avant la 3e seconde | 74 à 90 % |
+| Temps moyen regardé | 1,8 à 3,4 s pour des vidéos de 20 à 42 s |
+| Commentaires, partages | 0 |
+| Origine des vues | 90 à 100 % fil « Pour toi » ; abonnés 2 à 9 % des vues (8 956 abonnés, en légère baisse) |
+
+Causes vues dans les vidéos publiées : première image noire ou presque (badge « Publicité » seul), puis texte fixe
+sur fond noir ; une vidéo publiée le 28/11 montrait un véhicule militaire armé (plan d'archive mal étiqueté) et n'a
+fait que 5 vues — supprimée de TikTok par l'utilisatrice ; 29 vidéos en attente avaient des plans hors ton (marques,
+écrans de code, château). Les sujets « tarifs / formules » ne retiennent ni mieux ni moins bien que les autres (10 à
+26 % encore là à 3 s partout) : le problème est la première seconde, pas le sujet. La déclaration commerciale n'est pas
+en cause (réglage « partenariat de marque » de TikTok actif ; TikTok indique qu'il ne change pas la recommandation).
+
+Concurrents (60 vidéos, 50 comptes de la niche) : médiane 492 vues pour les vidéos publiées depuis octobre 2026, 513
+pour les comptes de moins de 2 000 abonnés ; « lien en bio » dans la légende : médiane 243 vues (un compte de 359 000
+abonnés y plafonne aussi) ; « commente X » : médiane 7 673 vues (4 vidéos) ; comparaisons : médiane 7 742 (3 vidéos)
+— de petits échantillons, des pistes à tester.
+
+Mesures prises le 30/11/2026 (accord de l'utilisatrice) : ancienne file retirée (37 publications Zernio annulées, dont 1
+créée le matin même par la tâche automatique ; 19 Instagram en brouillon chez Metricool) ; accroche lisible dès l'image 0 ; 1 vidéo TikTok par jour ; relecture image
+par image de chaque vidéo avant programmation, avec `data/assets/plans-refuses.json` (plans refusés), exclusion des
+marques, des enfants et de l'imagerie de piratage ; cartes comparatives qui montrent chacune leur propre texte et
+listes d'erreurs ou d'idées reçues marquées ✕ (jamais ✓) ; démonstration du produit sans prix entouré quand la vidéo parle
+d'une formule payante. Indicateur à suivre : la part de spectateurs encore là à 3 s (objectif : plus de 40 %).
+
 ## 9. Ce qui n'est pas opérationnel (et pourquoi)
 
 | Élément | État | Raison |
