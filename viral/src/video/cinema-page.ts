@@ -23,7 +23,8 @@ export interface CinemaPageInput {
   disclosure: string;
   handle: string;
   seed: number;
-  productFocus: 'gratuit' | 'startup';
+  /** Plan the demo zooms on; « aucun » when the video talks about a paid feature (no 0 € ring next to it). */
+  productFocus: 'gratuit' | 'startup' | 'aucun';
 }
 
 const CSS = `
@@ -107,6 +108,7 @@ html,body{width:var(--W);height:var(--H);overflow:hidden;background:#000}
 .cap{position:absolute;max-width:100%;text-align:center;font-family:'Montserrat',sans-serif;font-weight:900;font-size:calc(var(--u)*70);line-height:1.18;color:#fff;text-wrap:balance}
 .cap .cw{display:inline-block;margin:0 calc(var(--u)*3);padding:calc(var(--u)*2) calc(var(--u)*12);border-radius:calc(var(--u)*14);transform-origin:50% 70%;text-shadow:calc(var(--u)*4) 0 0 #000,calc(var(--u)*-4) 0 0 #000,0 calc(var(--u)*4) 0 #000,0 calc(var(--u)*-4) 0 #000,calc(var(--u)*3) calc(var(--u)*3) 0 #000,calc(var(--u)*-3) calc(var(--u)*3) 0 #000,calc(var(--u)*3) calc(var(--u)*-3) 0 #000,calc(var(--u)*-3) calc(var(--u)*-3) 0 #000,0 0 calc(var(--u)*16) rgba(0,0,0,.95),0 calc(var(--u)*6) calc(var(--u)*22) rgba(0,0,0,.8)}
 #titles.low .kt{top:69%!important}
+#titles.mid .kt{top:39%!important}
 #titles.low .kt span{font-size:calc(var(--u)*92)!important}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:8}
 .vignette{background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(0,0,0,.55) 100%)}
@@ -295,6 +297,13 @@ window.__video = (tl, opt) => {
     const S = 2.2;
     const tx = vw / 2 - S * F.cx * vw, ty = vh / 2 - S * F.cy * imgH;
     const z0 = from + 0.7, z1 = Math.min(from + len - 0.5, z0 + 1.1);
+    if (opt.productFocus === 'aucun') {
+      // A paid feature is mentioned: the page scrolls slowly, no price is circled (the viewer must not read « 0 € » as its price).
+      anim(img, [{transform: 'translate(0px,' + (-(imgH - vh) * 0.1) + 'px) scale(1)'}, {transform: 'translate(0px,' + (-(imgH - vh) * 0.55) + 'px) scale(1.06)'}], from + 0.1, Math.max(0.6, len - 0.2), E_INOUT);
+      const src0 = $('div', 'src', g, 'Capture de la page officielle systeme.io/fr/pricing');
+      anim(src0, [{opacity: 0}, {opacity: 1}], from + 0.6, 0.4);
+      return;
+    }
     // Slow scroll first (the whole grid), then the camera dives on the plan.
     anim(img, [{transform: 'translate(0px,' + (-(imgH - vh) * 0.15) + 'px) scale(1)'}, {transform: 'translate(0px,' + (-(imgH - vh) * 0.35) + 'px) scale(1)', offset: 0.3}, {transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + S + ')'}], from + 0.1, Math.max(0.6, z1 - from - 0.1), E_INOUT);
     const ring = $('div', 'ring', v);
@@ -313,6 +322,8 @@ window.__video = (tl, opt) => {
   }
   // ── Part overlays (above the shots) ──────────────────────────────────────────────────────────────────────
   const graphicAt = (t) => shots.some((s) => (s.kind !== 'footage') && t >= s.start && t < (s.end));
+  // The split screen has its texts in the middle of each half: captions and titles go to the dark half, above its card.
+  const splitAt = (t) => shots.some((s) => s.kind === 'graphic' && s.graphic === 'split' && t >= s.start && t < (s.end));
   // Visibility of an overlay limited to the footage shots of [t0, t1).
   const showOnFootage = (el, t0, t1) => {
     let any = false;
@@ -402,8 +413,10 @@ window.__video = (tl, opt) => {
     for (const a of all) a.currentTime = ms;
     for (const [el, ranges] of vis) el.style.visibility = ranges.some((r) => t >= r[0] && t < r[1]) ? 'visible' : 'hidden';
     const g = graphicAt(t);
-    capBox.style.top = g ? 'var(--cy2)' : '';
-    titles.classList.toggle('low', g);
+    const sp = splitAt(t);
+    capBox.style.top = sp ? 'var(--cy3)' : g ? 'var(--cy2)' : '';
+    titles.classList.toggle('low', g && !sp);
+    titles.classList.toggle('mid', sp);
     const waits = [];
     for (const fs of frameSets) {
       if (t < fs.start - 0.05 || t > fs.start + fs.count / fs.fps + 0.6) continue;
@@ -431,6 +444,7 @@ export function buildCinemaPage(p: CinemaPageInput): string {
     `--sr:${p.safe.right}px`,
     `--cy:${Math.round(tl.height * 0.62)}px`,
     `--cy2:${Math.round(tl.height * 0.72)}px`,
+    `--cy3:${Math.round(tl.height * 0.4)}px`,
     `--grade:${look.grade}`,
     `--tint:${look.tint}`,
   ].join(';');

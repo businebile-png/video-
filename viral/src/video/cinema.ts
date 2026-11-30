@@ -415,7 +415,7 @@ export async function stepCinemaRender(db: Db, cfg: AppConfig, id: string, opts:
   const look = CINEMA_LOOKS[spec.template] ? spec.template : 'nuit';
   const pace = ((spec as any).pace as Pace) ?? 'normal';
   const tl: CinemaTimeline = {fps, width: size.width, height: size.height, duration, voiceOffset: VOICE_OFFSET, scenes, shots, captions, sfx, beats: [], look, pace, items, topic: spec.script.topic, topicLabel: spec.script.topicLabel};
-  const html = buildCinemaPage({timeline: tl, safe: size.safe, disclosure: cfg.compliance.disclosure.badge, handle: account.brand.handle, seed: parseInt(sha256(id + ':page').slice(0, 8), 16), productFocus: /formules/.test(spec.script.topic) ? 'startup' : 'gratuit'});
+  const html = buildCinemaPage({timeline: tl, safe: size.safe, disclosure: cfg.compliance.disclosure.badge, handle: account.brand.handle, seed: parseInt(sha256(id + ':page').slice(0, 8), 16), productFocus: /formules/.test(spec.script.topic) ? 'startup' : /webinaire/.test(spec.script.topic) || /formule Webinaire/i.test(spec.script.concept?.solution?.text ?? '') ? 'aucun' : 'gratuit'});
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
   // Original music composed on the real edit: drums when the value starts, accents on part changes, outro under the CTA.

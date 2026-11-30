@@ -39,7 +39,22 @@ const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghin
 // (« Encrypting », BIOS listings, falling binary digits). Not refused by the quality check, only never picked.
 const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password|code editor|text editor|source code|coding)\b/i;
 // Brands and their logos never appear (nobody may seem to recommend the product, and no other brand is promoted).
-const BRANDS = /\b(apple|macbook\w*|iphone|ipad|imac|airpods|samsung|google|microsoft|lenovo|asus|acer|sony|nike|adidas|coca|pepsi|starbucks|mcdonald\w*|amazon|netflix|spotify|tesla|wells fargo)\b/i;
+const BRANDS = /\b(apple|macbook\w*|iphone|ipad|imac|airpods|samsung|google|microsoft|skype|facetime|lenovo|asus|acer|sony|nike|adidas|coca|pepsi|starbucks|mcdonald\w*|amazon|netflix|spotify|tesla|wells fargo)\b/i;
+/**
+ * Clips refused when a person reviewed the frames (a green screen on a laptop, a lava lamp, a candle under stuffed
+ * tags…): what tags cannot reveal. data/assets/plans-refuses.json, one entry per clip with its reason.
+ */
+let refused: Set<string> | null = null;
+export function refusedClips(): Set<string> {
+  if (refused) return refused;
+  try {
+    const f = path.join(PATHS.root, 'data', 'assets', 'plans-refuses.json');
+    refused = new Set((JSON.parse(fs.readFileSync(f, 'utf8')).plans ?? []).map((p: {clip: string}) => p.clip));
+  } catch {
+    refused = new Set();
+  }
+  return refused;
+}
 /** Pixabay lists the main tags first: a search word counts fully among the first ones, half further down (tag stuffing). */
 const MAIN_TAGS = 8;
 
@@ -147,7 +162,7 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
   const minRel = opts.minRelevance ?? 0.5;
   const scored = clips
     .filter((c) => !words.length || (!c.tags.length ? minRel <= 0.5 : relevance(c) >= minRel))
-    .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`))
+    .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`) && !refusedClips().has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
     .filter((c) => !unsafeTags(c.tags))
     .filter((c) => !OFF_TONE.test(c.tags.join(' ')) && !BRANDS.test(c.tags.join(' ')))
