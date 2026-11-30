@@ -39,7 +39,7 @@ const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghin
 // (« Encrypting », BIOS listings, falling binary digits). Not refused by the quality check, only never picked.
 const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password|code editor|text editor|source code|coding)\b/i;
 // Brands and their logos never appear (nobody may seem to recommend the product, and no other brand is promoted).
-const BRANDS = /\b(apple|macbook\w*|iphone|ipad|imac|airpods|samsung|google|microsoft|skype|facetime|lenovo|asus|acer|sony|nike|adidas|coca|pepsi|starbucks|mcdonald\w*|amazon|netflix|spotify|tesla|wells fargo)\b/i;
+const BRANDS = /\b(apple|macbook\w*|iphone|ipad|imac|airpods|samsung|google|microsoft|skype|facetime|wordpress|lenovo|asus|acer|sony|nike|adidas|coca|pepsi|starbucks|mcdonald\w*|amazon|netflix|spotify|tesla|wells fargo)\b/i;
 /**
  * Clips refused when a person reviewed the frames (a green screen on a laptop, a lava lamp, a candle under stuffed
  * tags…): what tags cannot reveal. data/assets/plans-refuses.json, one entry per clip with its reason.
