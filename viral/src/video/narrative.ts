@@ -215,9 +215,9 @@ const sameText = (a: string, b: string) => speakable(a).toLowerCase().replace(/[
 /** Per-topic visual vocabulary: hero shots, shots for the problem, for the method, and the animated demonstration. */
 const TOPIC_VISUALS: Record<string, {hero: string[]; problem: string[]; work: string[]; demo: GraphicKind; demoLine: string}> = {
   'tunnel-de-vente': {hero: ['online shopping', 'laptop website', 'shopping cart'], problem: ['empty store', 'laptop night', 'closed sign'], work: ['laptop typing', 'credit card', 'email laptop'], demo: 'funnel', demoLine: 'le chemin d’un visiteur jusqu’à l’achat'},
-  'page-de-capture': {hero: ['laptop website', 'web design'], problem: ['empty mailbox', 'laptop night'], work: ['laptop typing', 'smartphone scrolling', 'keyboard typing'], demo: 'browser', demoLine: 'une page de capture se construire'},
-  'idees-cadeau': {hero: ['gift box', 'notebook pen'], problem: ['empty mailbox', 'rain window'], work: ['notebook pen', 'tablet reading', 'checklist paper'], demo: 'flow', demoLine: 'ce qui se passe quand quelqu’un s’inscrit'},
-  'liste-email': {hero: ['email laptop', 'email smartphone'], problem: ['empty mailbox', 'smartphone notification'], work: ['laptop typing', 'coffee laptop', 'keyboard typing'], demo: 'inbox', demoLine: 'ce qui se passe quand quelqu’un s’inscrit'},
+  'page-de-capture': {hero: ['laptop website', 'web design'], problem: ['mailbox', 'laptop night'], work: ['laptop typing', 'smartphone scrolling', 'keyboard typing'], demo: 'browser', demoLine: 'une page de capture se construire'},
+  'idees-cadeau': {hero: ['gift box', 'notebook pen'], problem: ['mailbox', 'rain window'], work: ['notebook pen', 'tablet reading', 'checklist paper'], demo: 'flow', demoLine: 'ce qui se passe quand quelqu’un s’inscrit'},
+  'liste-email': {hero: ['email laptop', 'email smartphone'], problem: ['mailbox', 'smartphone notification'], work: ['laptop typing', 'coffee laptop', 'keyboard typing'], demo: 'inbox', demoLine: 'ce qui se passe quand quelqu’un s’inscrit'},
   'formation-en-ligne': {hero: ['online learning', 'video camera'], problem: ['notebook study', 'camera tripod'], work: ['microphone podcast', 'notebook pen', 'laptop typing'], demo: 'modules', demoLine: 'une formation en ligne prendre forme'},
   'produit-numerique': {hero: ['tablet reading', 'laptop design'], problem: ['empty desk', 'laptop night'], work: ['notebook pen', 'laptop typing', 'graphic tablet'], demo: 'checklist', demoLine: 'les étapes d’un produit numérique'},
   automatisation: {hero: ['laptop desk', 'smartphone notification'], problem: ['clock time', 'paper stack'], work: ['laptop typing', 'email laptop', 'keyboard typing'], demo: 'flow', demoLine: 'ce qui se passe quand quelqu’un s’inscrit'},
@@ -232,7 +232,7 @@ const TOPIC_VISUALS: Record<string, {hero: string[]; problem: string[]; work: st
 };
 const DEFAULT_VISUALS = {hero: ['laptop desk', 'notebook pen'], problem: ['laptop night'], work: ['laptop typing'], demo: 'checklist' as GraphicKind, demoLine: 'les étapes, une par une'};
 /** Shots for the open loop, the reveal and the end: still about work and screens, never landscapes off topic. */
-const MOOD_SHOTS = {open: ['clock time', 'question mark', 'light bulb'], payoff: ['light bulb', 'desk lamp', 'desk workspace'], cta: ['smartphone hand', 'laptop coffee', 'smartphone desk']};
+const MOOD_SHOTS = {open: ['clock time', 'hourglass', 'light bulb'], payoff: ['light bulb', 'desk lamp', 'desk workspace'], cta: ['smartphone hand', 'laptop coffee', 'smartphone desk']};
 
 /** « ta façon de … » for each topic (part 2 frames in the style « Et pourtant, ça peut changer ta façon de … »). */
 const TOPIC_VERB: Record<string, string> = {

@@ -218,11 +218,13 @@ export async function stepCinemaVisuals(db: Db, _cfg: AppConfig, id: string): Pr
     }
     if (shot.kind !== 'footage') continue;
     const seconds = shot.end - shot.start + 0.6;
-    const queries = [shot.query, ...plan.filter((p) => p.scene === shot.scene && p.query && p.query !== shot.query).map((p) => p.query), ...FALLBACK_QUERIES].filter(Boolean) as string[];
+    const specific = [...new Set([shot.query, ...plan.filter((p) => p.scene === shot.scene && p.query && p.query !== shot.query).map((p) => p.query)].filter(Boolean) as string[])];
+    // The storyboard's own searches first (every word in the clip's main tags, then a looser match), and only then
+    // the generic fallbacks: a scene keeps its own picture rather than one more keyboard.
+    const tries: Array<[string, number]> = [...specific.flatMap((q) => [[q, 1], [q, 0.66]] as Array<[string, number]>), ...FALLBACK_QUERIES.filter((q) => !specific.includes(q)).flatMap((q) => [[q, 1], [q, 0.66]] as Array<[string, number]>)];
     let done = false;
-    // Every word of the query must be in the clip's tags first; looser matches only when nothing fits.
-    search: for (const minRelevance of [1, 0.66]) {
-      for (const q of [...new Set(queries)]) {
+    search: {
+      for (const [q, minRelevance] of tries) {
         try {
           const clips = await searchStock(db, q, {ref: id});
           const noPeople = !shot.people;
