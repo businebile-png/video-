@@ -366,11 +366,15 @@ window.__video = (tl, opt) => {
       box.style.setProperty('--ty', sc.beat === 'hook' ? '30%' : '34%');
       const n = cap.words.length; const longest = Math.max(...cap.words.map((w) => w.text.length));
       box.style.setProperty('--ks', String(longest > 11 ? 104 : n > 3 ? 116 : 132));
-      show(box, cap.start - 0.02, cap.end + 0.05);
+      // The first line of the hook is readable from the very first frame (most viewers decide within one second):
+      // its words are already there, then pulse when they are said. The other lines enter word by word.
+      const opening = sc.beat === 'hook' && cap === tl.captions[0];
+      show(box, opening ? 0 : cap.start - 0.02, cap.end + 0.05);
       cap.words.forEach((w, j) => {
         const sp = $('span', '', box, w.text);
         if (/\d/.test(w.text) || /^systeme/i.test(w.text) || (j === n - 1 && n > 1 && sc.beat === 'hook')) sp.classList.add('hi');
-        anim(sp, [{transform: 'scale(1.7) translateY(-10px)', opacity: 0, filter: 'blur(10px)'}, {transform: 'scale(0.96)', opacity: 1, filter: 'blur(0px)', offset: 0.7}, {transform: 'scale(1)', opacity: 1, filter: 'blur(0px)'}], w.start - 0.03, 0.22, E_OUT);
+        if (opening) anim(sp, [{transform: 'scale(1)'}, {transform: 'scale(1.1)', offset: 0.35}, {transform: 'scale(1)'}], w.start, 0.26, E_OUT, {fill: 'none'});
+        else anim(sp, [{transform: 'scale(1.7) translateY(-10px)', opacity: 0, filter: 'blur(10px)'}, {transform: 'scale(0.96)', opacity: 1, filter: 'blur(0px)', offset: 0.7}, {transform: 'scale(1)', opacity: 1, filter: 'blur(0px)'}], w.start - 0.03, 0.22, E_OUT);
       });
       // Impact: a short shake of the picture on the first word of the hook.
       if (sc.beat === 'hook' && cap === tl.captions[0]) anim(layer, [{transform: 'translate(0,0)'}, {transform: 'translate(-8px,6px)'}, {transform: 'translate(7px,-5px)'}, {transform: 'translate(-4px,3px)'}, {transform: 'translate(0,0)'}], cap.start, 0.24, 'linear', {fill: 'none'});

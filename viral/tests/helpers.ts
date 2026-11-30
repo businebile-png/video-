@@ -23,3 +23,9 @@ export const SAMPLE_TIKTOK = [
   {id: '5', desc: 'Avant / après : ma page de vente', t: 1795400000, views: 200, likes: 5, comments: 0, shares: 0, saves: 1, author: 'gamma', followers: 50},
   {id: '6', desc: 'Il y a un an je ne savais pas ce qu’était un tunnel', t: 1795450000, views: 450, likes: 20, comments: 1, shares: 0, saves: 2, author: 'gamma', followers: 50},
 ];
+
+/** Two posts a day, ten a week, at 12:30 and 17:30: the limits the calendar tests are written against. */
+export const CALENDAR_TEST_LIMITS = {maxPerDay: 2, maxPerWeek: 10, minGapMinutes: 180, window: ['08:00', '22:00'], preferredTimes: ['12:30', '17:30']};
+export function setLimits(db: {run: (sql: string, ...args: unknown[]) => unknown}, accountId: string, limits = CALENDAR_TEST_LIMITS): void {
+  db.run('UPDATE accounts SET limits_json = ? WHERE id = ?', JSON.stringify(limits), accountId);
+}

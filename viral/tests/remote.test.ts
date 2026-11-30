@@ -3,7 +3,7 @@ import {calendarHasRoom, refreshRemote} from '../src/video/cli.js';
 import {checkSlot} from '../src/publish/scheduler.js';
 import {getAccount} from '../src/core/accounts.js';
 import {addDays, zonedInstant, zonedParts} from '../src/core/util.js';
-import {tmpDb} from './helpers.js';
+import {tmpDb, setLimits} from './helpers.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -65,6 +65,7 @@ describe('tâche du matin', () => {
 describe('plafond sur 7 jours', () => {
   it('compte toute fenêtre de 7 jours contenant le créneau, avant comme après', () => {
     const {db, cfg} = tmpDb();
+    setLimits(db, 'tiktok-12eure21');
     const acc = getAccount(db, 'tiktok-12eure21'); // 2 par jour, 10 sur 7 jours
     const tz = cfg.accounts.timezone;
     const today = zonedParts(new Date(), tz).dateKey;

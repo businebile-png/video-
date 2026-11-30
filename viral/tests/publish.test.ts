@@ -7,10 +7,11 @@ import {approve, reject} from '../src/review.js';
 import {getAccount, updateAccount} from '../src/core/accounts.js';
 import {zonedInstant, zonedParts, addDays} from '../src/core/util.js';
 import {AiRouter} from '../src/ai/router.js';
-import {tmpDb} from './helpers.js';
+import {tmpDb, setLimits} from './helpers.js';
 
 async function approvedSlideshows(n: number, accountId = 'tiktok-12eure21') {
   const t = tmpDb();
+  setLimits(t.db, 'tiktok-12eure21');
   const r = await generate(t.db, t.cfg, {accountId, quantity: n, seed: 'pub'}, new AiRouter(t.db, t.cfg, {}));
   for (const id of r.slideshowIds) {
     // Text-only QC (no render in unit tests), then mark as approved like the review step does after a full QC.

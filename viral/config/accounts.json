@@ -45,15 +45,14 @@
         "defaultFormat": "9:16"
       },
       "limits": {
-        "maxPerDay": 2,
-        "maxPerWeek": 10,
+        "maxPerDay": 1,
+        "maxPerWeek": 7,
         "minGapMinutes": 180,
         "window": [
           "08:00",
           "22:00"
         ],
         "preferredTimes": [
-          "12:30",
           "17:30"
         ]
       },

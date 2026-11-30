@@ -40,6 +40,25 @@ export function usedConcepts(db: Db, accountId: string): Set<string> {
   return out;
 }
 
+const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/**
+ * Texts already published or waiting on the account's networks (captions read back from the networks and from
+ * Zernio): a concept whose hook is in one of them was already made, even by a session whose state was not saved.
+ */
+export function takenHooks(db: Db, accountId: string): (hook: string) => boolean {
+  const texts = [
+    ...db.all("SELECT COALESCE(text, '') AS t FROM posts WHERE is_own = 1 AND account_id = ?", accountId).map((r) => r.t as string),
+    ...((db.setting<Record<string, string[]>>('remote_texts', {}) ?? {})[accountId] ?? []),
+  ]
+    .map(flat)
+    .filter(Boolean);
+  return (hook: string) => {
+    const h = flat(hook);
+    return h.length >= 12 && texts.some((t) => t.includes(h));
+  };
+}
+
 export interface PickOptions {
   quantity: number;
   duration?: DurationTarget;
@@ -55,7 +74,8 @@ export function pickConcepts(db: Db, accountId: string, o: PickOptions): Concept
   const seed = o.seed ?? `${accountId}:${Date.now()}`;
   const rand = rng(`${seed}:pick`);
   const used = usedConcepts(db, accountId);
-  let pool = allConcepts(seed, o.duration ?? 45, o.topics).filter((c) => !used.has(c.id));
+  const taken = takenHooks(db, accountId);
+  let pool = allConcepts(seed, o.duration ?? 45, o.topics).filter((c) => !used.has(c.id) && !taken(c.hook));
   if (o.hookKinds?.length) pool = pool.filter((c) => o.hookKinds!.includes(c.hookKind));
   if (o.angles?.length) pool = pool.filter((c) => o.angles!.includes(c.angle));
   // Recent topics of the account are avoided first (variety from one video to the next).

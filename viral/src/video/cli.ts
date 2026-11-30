@@ -731,16 +731,21 @@ export async function syncRemote(db: Db): Promise<{programmes_chez_zernio: numbe
   const posts: any[] = body.posts ?? body.data ?? [];
   const accounts = listAccounts(db);
   let added = 0;
+  // The captions already waiting at Zernio, per account: a session that could not save its state yesterday still
+  // knows which hooks are taken (the concept picker never makes the same video twice on an account).
+  const texts: Record<string, string[]> = db.setting<Record<string, string[]>>('remote_texts', {}) ?? {};
   for (const p of posts) {
     for (const pl of p.platforms ?? []) {
       const accId = typeof pl.accountId === 'object' ? pl.accountId?._id : pl.accountId;
       const acc = accounts.find((a) => a.providerAccountId && a.providerAccountId === accId);
       if (!acc || !p.scheduledFor) continue;
+      if (p.content) texts[acc.id] = [...new Set([...(texts[acc.id] ?? []), String(p.content).slice(0, 600)])].slice(-200);
       if (db.get('SELECT id FROM schedule WHERE provider_post_id = ? AND account_id = ?', p._id, acc.id)) continue;
       db.upsert('schedule', {id: `ext_${p._id}_${acc.id}`, slideshow_id: `externe:${p._id}`, account_id: acc.id, platform: acc.platform, provider: 'zernio', scheduled_for: new Date(p.scheduledFor).toISOString(), status: 'queued_remote', provider_post_id: p._id, attempts: 0, max_attempts: 0, last_error: null, next_attempt_at: null, published_at: null, created_at: nowIso(), updated_at: nowIso()});
       added++;
     }
   }
+  db.setSetting('remote_texts', texts);
   const partis = await refreshRemote(db).catch((e) => ({erreur: (e as Error).message}));
   return {programmes_chez_zernio: posts.length, ajoutes_au_calendrier: added, deja_partis: partis} as any;
 }

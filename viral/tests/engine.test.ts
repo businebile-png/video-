@@ -3,7 +3,7 @@ import {tmpDb} from './helpers.js';
 import {BEATS, HOOK_KINDS, allConcepts, alternativeHook, beatOf, buildConcept, checkComposition, isLegacyComposition, scriptFromConcept, spokenBody, upgradeConcept} from '../src/video/narrative.js';
 import {attachPunctuation, motionReport, planShots, sceneTimes} from '../src/video/cinema.js';
 import {pickClip, type StockClip} from '../src/video/stock.js';
-import {createCinemaProject, pickConcepts, usedConcepts} from '../src/video/concepts.js';
+import {createCinemaProject, pickConcepts, takenHooks, usedConcepts} from '../src/video/concepts.js';
 import {classifyAll} from '../src/intel/classify.js';
 import {detectWinners} from '../src/experiments/winners.js';
 import {commercialLedger, commercialRanking, rankings, recordAdSpend} from '../src/affiliate/rankings.js';
@@ -153,6 +153,17 @@ describe('projets, classement, gagnantes, commerce', () => {
     expect(spec.format).toBe('cinema');
     expect(spec.script.beats).toContain('reveal');
     expect(db.get('SELECT caption FROM slideshows WHERE id = ?', id)?.caption).toMatch(/^Publicité/);
+  });
+  it('une accroche déjà publiée ou en attente sur le compte n’est jamais refaite, même sans l’état de la veille', () => {
+    const {db} = tmpDb();
+    const all = allConcepts('t', 45);
+    const c = all.find((x) => x.hookKind === 'situation')!;
+    savePosts(db, [{platform: 'tiktok', externalId: 'x1', author: '12eure21', isOwn: true, accountId: 'tiktok-12eure21', source: 'test', mediaType: 'video' as const, durationS: 30, text: `Publicité · Systeme.io\n\n${c.hook}\n\nLien en bio.`, views: 200, likes: 0, comments: 0, shares: 0, saves: 0, publishedAt: '2026-11-29T10:00:00Z'}]);
+    expect(takenHooks(db, 'tiktok-12eure21')(c.hook)).toBe(true);
+    db.setSetting('remote_texts', {'tiktok-12eure21': [`Publicité · Systeme.io ${all[1].hook} Lien en bio.`]});
+    expect(takenHooks(db, 'tiktok-12eure21')(all[1].hook)).toBe(true);
+    const picks = pickConcepts(db, 'tiktok-12eure21', {quantity: 60, duration: 45, seed: 'z'});
+    expect(picks.some((p) => p.concept.hook === c.hook || p.concept.hook === all[1].hook)).toBe(false);
   });
   it('recompose une vidéo sur place (même identifiant), jamais une vidéo programmée', () => {
     const {db, cfg} = tmpDb();
