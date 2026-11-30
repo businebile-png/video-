@@ -1,0 +1,14 @@
+node_modules/
+var/
+!var/.gitkeep
+*.log
+.env
+.env.*
+.venv-voice/
+.venv-chatterbox/
+models/
+__pycache__/
+.cache/
+.venv-piper/
+.venv-pocket/
+.venv-qwen/
