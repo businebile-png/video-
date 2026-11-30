@@ -170,7 +170,8 @@ abonnés y plafonne aussi) ; « commente X » : médiane 7 673 vues (4 vidéos) 
 Mesures prises le 30/11/2026 (accord de l'utilisatrice) : ancienne file retirée (37 publications Zernio annulées, dont 1
 créée le matin même par la tâche automatique ; 19 Instagram en brouillon chez Metricool) ; accroche lisible dès l'image 0 ; 1 vidéo TikTok par jour ; relecture image
 par image de chaque vidéo avant programmation, avec `data/assets/plans-refuses.json` (plans refusés), exclusion des
-marques, des enfants et de l'imagerie de piratage ; cartes comparatives qui montrent chacune leur propre texte et
+marques, des enfants (étiquettes « devoirs » et « salle de classe » comprises), de l'imagerie de piratage et des
+images brouillées (VHS, glitch) ; cartes comparatives qui montrent chacune leur propre texte et
 listes d'erreurs ou d'idées reçues marquées ✕ (jamais ✓) ; démonstration du produit sans prix entouré quand la vidéo parle
 d'une formule payante. Indicateur à suivre : la part de spectateurs encore là à 3 s (objectif : plus de 40 %).
 
