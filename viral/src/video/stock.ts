@@ -56,7 +56,7 @@ export function refusedClips(): Set<string> {
   return refused;
 }
 // Children and teenagers never appear in an advertisement (a business tool is sold to adults).
-const MINORS = /\b(child|children|childhood|kids?|teen|teens|teenagers?|adolescen\w*|baby|babies|toddlers?|schoolboy|schoolgirl|schoolchildren|pupils?|minors?)\b/i;
+const MINORS = /\b(child|children|childhood|kids?|teen|teens|teenagers?|adolescen\w*|baby|babies|toddlers?|schoolboy|schoolgirl|schoolchildren|pupils?|minors?|homework|classroom)\b/i;
 /** Pixabay lists the main tags first: a search word counts fully among the first ones, half further down (tag stuffing). */
 const MAIN_TAGS = 8;
 
