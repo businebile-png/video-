@@ -55,6 +55,8 @@ export function refusedClips(): Set<string> {
   }
   return refused;
 }
+// Children and teenagers never appear in an advertisement (a business tool is sold to adults).
+const MINORS = /\b(child|children|childhood|kids?|teen|teens|teenagers?|adolescen\w*|baby|babies|toddlers?|schoolboy|schoolgirl|schoolchildren|pupils?|minors?)\b/i;
 /** Pixabay lists the main tags first: a search word counts fully among the first ones, half further down (tag stuffing). */
 const MAIN_TAGS = 8;
 
@@ -165,7 +167,7 @@ export function pickClip(clips: StockClip[], opts: {minSeconds: number; aspect: 
     .filter((c) => c.duration >= Math.min(opts.minSeconds, 6) && !opts.avoid.has(`${c.provider}:${c.id}`) && !refusedClips().has(`${c.provider}:${c.id}`))
     .filter((c) => !WEALTH.test(c.tags.join(' ')))
     .filter((c) => !unsafeTags(c.tags))
-    .filter((c) => !OFF_TONE.test(c.tags.join(' ')) && !BRANDS.test(c.tags.join(' ')))
+    .filter((c) => !OFF_TONE.test(c.tags.join(' ')) && !BRANDS.test(c.tags.join(' ')) && !MINORS.test(c.tags.join(' ')))
     .filter((c) => !(opts.noPeople && PEOPLE.test(c.tags.join(' '))))
     .map((c) => {
       const vertical = c.height > c.width;
