@@ -1,16 +1,65 @@
 {
   "note": "Plans d'archive refusés à la relecture image par image : ce que les étiquettes des banques d'images ne disent pas. Le moteur ne les choisit plus jamais.",
   "plans": [
-    {"clip": "pixabay:170293", "raison": "véhicule militaire armé (publié par erreur le 28/11, supprimé de TikTok)", "le": "2026-11-30"},
-    {"clip": "pixabay:250395", "raison": "château d'Osaka la nuit, hors sujet", "le": "2026-11-30"},
-    {"clip": "pixabay:53101", "raison": "bougie de Noël sous des étiquettes sans rapport", "le": "2026-11-30"},
-    {"clip": "pixabay:137253", "raison": "tableau blanc couvert d'écriture en anglais hors sujet", "le": "2026-11-30"},
-    {"clip": "pixabay:137260", "raison": "tableau blanc couvert d'écriture en anglais hors sujet", "le": "2026-11-30"},
-    {"clip": "pixabay:137249", "raison": "écriture en anglais hors sujet (chiens)", "le": "2026-11-30"},
-    {"clip": "pixabay:19454", "raison": "logo Apple visible", "le": "2026-11-30"},
-    {"clip": "pixabay:2801", "raison": "lampe à lave, hors sujet", "le": "2026-11-30"},
-    {"clip": "pixabay:2802", "raison": "lampe à lave, hors sujet", "le": "2026-11-30"},
-    {"clip": "pixabay:89988", "raison": "écran vert d'incrustation sur l'ordinateur", "le": "2026-11-30"},
-    {"clip": "pixabay:14214", "raison": "écran de code « failure », imagerie technique hors sujet", "le": "2026-11-30"}
+    {
+      "clip": "pixabay:170293",
+      "raison": "véhicule militaire armé (publié par erreur le 28/11, supprimé de TikTok)",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:250395",
+      "raison": "château d'Osaka la nuit, hors sujet",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:53101",
+      "raison": "bougie de Noël sous des étiquettes sans rapport",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:137253",
+      "raison": "tableau blanc couvert d'écriture en anglais hors sujet",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:137260",
+      "raison": "tableau blanc couvert d'écriture en anglais hors sujet",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:137249",
+      "raison": "écriture en anglais hors sujet (chiens)",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:19454",
+      "raison": "logo Apple visible",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:2801",
+      "raison": "lampe à lave, hors sujet",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:2802",
+      "raison": "lampe à lave, hors sujet",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:89988",
+      "raison": "écran vert d'incrustation sur l'ordinateur",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:14214",
+      "raison": "écran de code « failure », imagerie technique hors sujet",
+      "le": "2026-11-30"
+    },
+    {
+      "clip": "pixabay:282838",
+      "raison": "drone au-dessus d'une cascade (recherche « trépied de caméra »), hors sujet",
+      "le": "2026-11-30"
+    }
   ]
 }
