@@ -66,7 +66,7 @@ html,body{width:var(--W);height:var(--H);overflow:hidden;background:#000}
 .ripple{position:absolute;width:calc(var(--u)*120);height:calc(var(--u)*120);border-radius:50%;border:calc(var(--u)*6) solid #ff3b30}
 .src{position:absolute;left:0;right:0;top:69%;text-align:center;font-size:calc(var(--u)*24);color:rgba(255,255,255,.75);font-weight:600}
 .split{position:absolute;inset:0;display:flex;flex-direction:column}
-.split .half{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 calc(var(--sl) + var(--u)*20);overflow:hidden}
+.split .half{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 calc(var(--sr) + var(--u)*170) 0 calc(var(--sl) + var(--u)*20);overflow:hidden}
 .split .half.a{background:#17181c}
 .split .half.b{background:#f4f4f2;color:#0c0d10}
 .split .tag{font-weight:900;font-size:calc(var(--u)*34);letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:calc(var(--u)*18)}
@@ -242,7 +242,9 @@ window.__video = (tl, opt) => {
         });
       }
     } else if (kind === 'split') {
-      const it = (tl.items || []).find((x) => x.left && x.right) || {left: 'Avant', right: 'Après'};
+      // Each comparison shows its own scene's pair (the 2nd item's card used to repeat the 1st item's text).
+      const own = sc.text && sc.text.left && sc.text.right ? sc.text : null;
+      const it = own || (tl.items || []).find((x) => x.left && x.right) || {left: 'Avant', right: 'Après'};
       const sp = $('div', 'split', g);
       const a = $('div', 'half a', sp); $('div', 'tag', a, it.leftLabel || 'Avant'); $('div', 'txt', a, it.left); $('div', 'x', a, '✕');
       const b = $('div', 'half b', sp); $('div', 'tag', b, it.rightLabel || 'Après'); $('div', 'txt', b, it.right); $('div', 'x', b, '✓');
@@ -266,14 +268,16 @@ window.__video = (tl, opt) => {
       // Drawn in the call-to-action overlay (over the footage): nothing here but a dark base.
       g.style.background = '#000';
     } else {
-      const t = $('div', 'gtitle', g, tl.topicLabel || ''); anim(t, [{opacity: 0}, {opacity: 1}], at(0), 0.3);
+      // A list of errors or of myths is marked ✕ under an explicit title: a ✓ would read as advice to follow.
+      const avoid = tl.angle === 'erreurs' || tl.angle === 'mythe';
+      const t = $('div', 'gtitle', g, avoid ? (tl.angle === 'mythe' ? 'Idées reçues' : 'Erreurs à éviter') : (tl.topicLabel || '')); anim(t, [{opacity: 0}, {opacity: 1}], at(0), 0.3);
       const list = items.length ? items.slice(0, 4) : ['Un objectif', 'Une étape', 'Un résultat'];
       const current = Math.max(0, (tl.scenes[s.scene] && tl.scenes[s.scene].text && tl.scenes[s.scene].text.number ? tl.scenes[s.scene].text.number - 1 : list.length - 1));
       list.forEach((label, i) => {
         const c = $('div', 'check', g); c.style.top = (H * 0.27 + i * 215 * u) + 'px';
         const box = $('i', '', c, ''); $('span', '', c, label);
         anim(c, [{opacity: 0, transform: 'translateX(-30%)'}, {opacity: i <= current ? 1 : 0.45, transform: 'none'}], at(i * 0.12), 0.4, E_OUT);
-        if (i <= current) { anim(c, [{background: 'rgba(255,255,255,.08)', color: '#fff'}, {background: '#ffffff', color: '#0c0d10'}], at(0.35 + i * 0.12), 0.2, 'linear'); anim(box, [{background: 'transparent', color: 'transparent'}, {background: '#0c0d10', color: '#ffffff'}], at(0.35 + i * 0.12), 0.2, 'linear'); box.textContent = '✓'; }
+        if (i <= current) { anim(c, [{background: 'rgba(255,255,255,.08)', color: '#fff'}, {background: '#ffffff', color: '#0c0d10'}], at(0.35 + i * 0.12), 0.2, 'linear'); anim(box, [{background: 'transparent', color: 'transparent'}, {background: '#0c0d10', color: '#ffffff'}], at(0.35 + i * 0.12), 0.2, 'linear'); box.textContent = avoid ? '✕' : '✓'; }
       });
     }
     void k; void sc;

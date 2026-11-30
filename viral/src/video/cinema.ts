@@ -306,6 +306,8 @@ export interface CinemaTimeline {
   items: Array<{title: string; left?: string; right?: string; leftLabel?: string; rightLabel?: string}>;
   topic: string;
   topicLabel: string;
+  /** Angle of the concept: lists of errors and of myths are marked ✕ (to avoid), never ✓. */
+  angle?: string;
 }
 
 /** Sound effects placed on the edit: transitions, the hook hit, the riser and hit of the reveal, product shimmer, list pops. */
@@ -414,7 +416,7 @@ export async function stepCinemaRender(db: Db, cfg: AppConfig, id: string, opts:
   const items = (concept?.items ?? []).map((it) => ({title: it.title, left: it.left, right: it.right, ...(it.left !== undefined ? labels : {})}));
   const look = CINEMA_LOOKS[spec.template] ? spec.template : 'nuit';
   const pace = ((spec as any).pace as Pace) ?? 'normal';
-  const tl: CinemaTimeline = {fps, width: size.width, height: size.height, duration, voiceOffset: VOICE_OFFSET, scenes, shots, captions, sfx, beats: [], look, pace, items, topic: spec.script.topic, topicLabel: spec.script.topicLabel};
+  const tl: CinemaTimeline = {fps, width: size.width, height: size.height, duration, voiceOffset: VOICE_OFFSET, scenes, shots, captions, sfx, beats: [], look, pace, items, topic: spec.script.topic, topicLabel: spec.script.topicLabel, angle: concept?.angle};
   const html = buildCinemaPage({timeline: tl, safe: size.safe, disclosure: cfg.compliance.disclosure.badge, handle: account.brand.handle, seed: parseInt(sha256(id + ':page').slice(0, 8), 16), productFocus: /formules/.test(spec.script.topic) ? 'startup' : /webinaire/.test(spec.script.topic) || /formule Webinaire/i.test(spec.script.concept?.solution?.text ?? '') ? 'aucun' : 'gratuit'});
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
