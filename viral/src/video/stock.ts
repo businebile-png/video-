@@ -37,7 +37,7 @@ export const unsafeTags = (tags: string[]) => UNSAFE.test(tags.join(' ')) || OVE
 const WEALTH = /\b(money|cash|dollar|euro|luxury|rich|wealth|gold|car|lamborghini|ferrari|yacht|jet|villa|watch|rolex|banknote|coins?)\b/i;
 // Off-tone for a marketing video: hacker / cyber-security imagery and machine screens full of unrelated text
 // (« Encrypting », BIOS listings, falling binary digits). Not refused by the quality check, only never picked.
-const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password|code editor|text editor|source code|coding)\b/i;
+const OFF_TONE = /\b(hack\w*|cyber\w*|encrypt\w*|decrypt\w*|binary|matrix|virus|malware|bios|cpu|processor|terminal|surveillance|spy\w*|password|code editor|text editor|source code|coding|vhs|glitch\w*|tv static|static noise|video noise|white noise)\b/i;
 // Brands and their logos never appear (nobody may seem to recommend the product, and no other brand is promoted).
 const BRANDS = /\b(apple|macbook\w*|iphone|ipad|imac|airpods|samsung|google|microsoft|skype|facetime|wordpress|lenovo|asus|acer|sony|nike|adidas|coca|pepsi|starbucks|mcdonald\w*|amazon|netflix|spotify|tesla|wells fargo)\b/i;
 /**
