@@ -12,6 +12,7 @@ Deliverability
 Editor
 Emails
 General ›
+Helpdesk
 Migrating to systeme.io
 Model Context Protocol (MCP)
 Payments
@@ -32,10 +33,9 @@ Deliverability
 Editor
 Emails
 General
+Helpdesk
 Migrating to systeme.io
 Model Context Protocol (MCP)
-Payments
-Sales funnels
 General
 English
 العربية
@@ -47,6 +47,8 @@ Español
 Français
 हिन्दी
 Magyar
+Payments
+Sales funnels
 Bahasa Indonesia
 Italiano
 日本語
