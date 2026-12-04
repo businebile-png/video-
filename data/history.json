@@ -1572,6 +1572,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-03T16:58:28.463Z"
+    },
+    {
+      "runId": "2026-12-04-a",
+      "date": "2026-12-04",
+      "category": "tunnels-de-vente",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "clarte",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-04T06:24:12.203Z"
     }
   ]
 }
