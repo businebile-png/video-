@@ -1648,6 +1648,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-05T22:03:52.252Z"
+    },
+    {
+      "runId": "2026-12-06-a",
+      "date": "2026-12-06",
+      "category": "comparaison-outils",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "energie",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-06T14:44:42.182Z"
     }
   ]
 }
