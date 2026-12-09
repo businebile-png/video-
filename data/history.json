@@ -1762,6 +1762,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-09T01:02:34.782Z"
+    },
+    {
+      "runId": "2026-12-09-b",
+      "date": "2026-12-09",
+      "category": "pub-directe",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "energie",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-09T19:31:15.431Z"
     }
   ]
 }
