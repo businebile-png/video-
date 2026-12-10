@@ -1800,6 +1800,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-10T05:19:35.994Z"
+    },
+    {
+      "runId": "2026-12-10-b",
+      "date": "2026-12-10",
+      "category": "produits-numeriques",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "clarte",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-10T21:25:28.683Z"
     }
   ]
 }
