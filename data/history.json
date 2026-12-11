@@ -1838,6 +1838,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-11T07:23:02.689Z"
+    },
+    {
+      "runId": "2026-12-11-b",
+      "date": "2026-12-11",
+      "category": "edit-court",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "nuit-edit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-11T22:28:28.398Z"
     }
   ]
 }
