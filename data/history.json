@@ -1876,6 +1876,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-12T07:18:31.641Z"
+    },
+    {
+      "runId": "2026-12-12-b",
+      "date": "2026-12-12",
+      "category": "erreurs-debutants",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "energie",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-12T21:05:50.160Z"
     }
   ]
 }
