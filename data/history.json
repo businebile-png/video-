@@ -1971,6 +1971,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-14T23:30:47.111Z"
+    },
+    {
+      "runId": "2026-12-15-b",
+      "date": "2026-12-15",
+      "category": "automatisation",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "clarte",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-15T11:47:19.314Z"
     }
   ]
 }
