@@ -2,9 +2,9 @@
   "sourceId": "pricing-annual",
   "url": "https://systeme.io/fr/pricing",
   "finalUrl": "https://systeme.io/fr/pricing",
-  "fetchedAt": "2026-12-16T01:37:21.839Z",
+  "fetchedAt": "2026-12-16T07:14:38.705Z",
   "status": 200,
-  "sha256": "74f2b63188dc2ed84832f2b11cc812358bffa8929c79d79fb815161b223e349c",
+  "sha256": "86a18d8bd1247ebccb61874092ae212caf2a4e5d681a2e2e387ef9aa8bcf2593",
   "chars": 5196,
   "method": "browser"
 }
