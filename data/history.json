@@ -2028,6 +2028,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-16T07:14:41.629Z"
+    },
+    {
+      "runId": "2026-12-16-c",
+      "date": "2026-12-16",
+      "category": "edit-court",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "nuit-edit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-16T16:28:30.583Z"
     }
   ]
 }
