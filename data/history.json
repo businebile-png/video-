@@ -2047,6 +2047,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-16T16:28:30.583Z"
+    },
+    {
+      "runId": "2026-12-16-d",
+      "date": "2026-12-16",
+      "category": "pub-directe",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "studio-nuit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-16T22:25:19.844Z"
     }
   ]
 }
