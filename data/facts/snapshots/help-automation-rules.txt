@@ -1,6 +1,6 @@
 Loading
 © 2026 systeme.io Help Center · help.systeme.io
-How automation rules work | systeme.io Help Center
+How to create automation rules in systeme.io | systeme.io Help Center
 Categories
 Affiliation
 Blog
@@ -67,7 +67,7 @@ Svenska
 Türkçe
 Українська
 中文
-How automation rules work
+How to create automation rules in systeme.io
 In this article, you will learn how to automate your business using systeme.io automation rules.
 1. Creating an automation rule
 Click Rules (1) under the automations tab.
@@ -96,4 +96,4 @@ You can also create automation rules directly inside your funnels editor.
 Automation rule task history is stored for only one month. After this period, it will be automatically removed from the system as part of data cleanup and optimization.
 If you can't find a past task in a contact's profile, it is likely older than 30 days and has been removed.
 Did this answer your question?
-Last updated on November 10, 2026
+Last updated on December 18, 2026
