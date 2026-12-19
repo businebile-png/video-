@@ -2161,6 +2161,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-19T11:02:17.472Z"
+    },
+    {
+      "runId": "2026-12-19-b",
+      "date": "2026-12-19",
+      "category": "probleme-entrepreneur",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "energie",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-19T18:55:42.737Z"
     }
   ]
 }
