@@ -2142,6 +2142,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-18T19:20:44.690Z"
+    },
+    {
+      "runId": "2026-12-19-a",
+      "date": "2026-12-19",
+      "category": "formules-payantes",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "nuit-edit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-19T11:02:17.472Z"
     }
   ]
 }
