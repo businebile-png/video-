@@ -2218,6 +2218,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-20T18:55:41.037Z"
+    },
+    {
+      "runId": "2026-12-21-a",
+      "date": "2026-12-21",
+      "category": "comparaison-outils",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "nuit-edit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-21T13:35:00.248Z"
     }
   ]
 }
