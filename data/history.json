@@ -2275,6 +2275,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-22T13:01:54.541Z"
+    },
+    {
+      "runId": "2026-12-22-b",
+      "date": "2026-12-22",
+      "category": "organisation",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "editorial",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-22T20:37:02.110Z"
     }
   ]
 }
