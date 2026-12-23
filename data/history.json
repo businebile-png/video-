@@ -2294,6 +2294,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-22T20:37:02.110Z"
+    },
+    {
+      "runId": "2026-12-23-a",
+      "date": "2026-12-23",
+      "category": "probleme-entrepreneur",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "studio-nuit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-23T12:44:47.600Z"
     }
   ]
 }
