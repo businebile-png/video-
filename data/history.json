@@ -2389,6 +2389,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-25T12:40:18.919Z"
+    },
+    {
+      "runId": "2026-12-25-b",
+      "date": "2026-12-25",
+      "category": "erreurs-debutants",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "clarte",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-25T20:15:30.476Z"
     }
   ]
 }

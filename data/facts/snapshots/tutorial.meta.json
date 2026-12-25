@@ -2,9 +2,9 @@
   "sourceId": "tutorial",
   "url": "https://systeme.io/fr/tutorial",
   "finalUrl": "https://systeme.io/fr/tutorial",
-  "fetchedAt": "2026-12-25T12:40:16.796Z",
+  "fetchedAt": "2026-12-25T20:15:28.202Z",
   "status": 200,
-  "sha256": "a926aa0e5c488ebf8d00b5a7dc74fbe0de22a33b12415b32a332af7b457ec56f",
+  "sha256": "1f44d1e324eed39d3de3840424962adceccd14dab644d562aeab2705f2970efb",
   "chars": 4048,
   "method": "http"
 }

@@ -2,9 +2,9 @@
   "sourceId": "home",
   "url": "https://systeme.io/fr",
   "finalUrl": "https://systeme.io/fr",
-  "fetchedAt": "2026-12-25T12:40:16.473Z",
+  "fetchedAt": "2026-12-25T20:15:28.003Z",
   "status": 200,
-  "sha256": "a0211a1096a1ba36bb97ee73825d16e48d2009ce7c176a7dcb4cdbe157aae8bd",
+  "sha256": "9f769455e9b22b30fb3cca55ab8ba14433106ba91cc74b91e38ff7711f270664",
   "chars": 3035,
   "method": "http"
 }
