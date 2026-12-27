@@ -2,9 +2,9 @@
   "sourceId": "help-auto-email",
   "url": "https://help.systeme.io/article/280-how-to-send-an-automatic-email-when-a-lead-subscribes",
   "finalUrl": "https://help.systeme.io/article/280-how-to-send-an-automatic-email-when-a-lead-subscribes",
-  "fetchedAt": "2026-12-27T12:10:40.631Z",
+  "fetchedAt": "2026-12-27T19:13:35.499Z",
   "status": 200,
-  "sha256": "15bcdf4fba1d8f249976d4471fdc26f0cd240cb52e2887f122e19e0757825915",
+  "sha256": "2c9fa63138b92b0a4689105d7b4c1dc40425f841573b0783f619215844622b03",
   "chars": 3053,
   "method": "http"
 }
