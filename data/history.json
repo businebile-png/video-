@@ -2484,6 +2484,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-27T19:13:36.839Z"
+    },
+    {
+      "runId": "2026-12-28-a",
+      "date": "2026-12-28",
+      "category": "comparaison-outils",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "studio-nuit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-28T14:55:13.850Z"
     }
   ]
 }
