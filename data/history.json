@@ -2541,6 +2541,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-29T14:01:39.831Z"
+    },
+    {
+      "runId": "2026-12-29-c",
+      "date": "2026-12-29",
+      "category": "produits-numeriques",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "editorial",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-29T21:39:07.654Z"
     }
   ]
 }
