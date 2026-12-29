@@ -2522,6 +2522,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-29T00:00:19.281Z"
+    },
+    {
+      "runId": "2026-12-29-b",
+      "date": "2026-12-29",
+      "category": "conseils-debutant",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "energie",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-29T14:01:39.831Z"
     }
   ]
 }
