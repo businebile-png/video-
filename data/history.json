@@ -2579,6 +2579,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2026-12-30T13:13:00.979Z"
+    },
+    {
+      "runId": "2026-12-30-b",
+      "date": "2026-12-30",
+      "category": "automatisation",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "energie",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2026-12-30T20:57:08.088Z"
     }
   ]
 }
