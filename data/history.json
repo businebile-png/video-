@@ -2674,6 +2674,25 @@
       "reason": null,
       "pexelsIds": [],
       "updatedAt": "2027-01-01T21:31:32.272Z"
+    },
+    {
+      "runId": "2027-01-02-a",
+      "date": "2027-01-02",
+      "category": "erreurs-debutants",
+      "hookStyle": null,
+      "hook": null,
+      "angle": null,
+      "workingTitle": null,
+      "artDirection": "studio-nuit",
+      "musicTrack": null,
+      "voiceId": "claire",
+      "durationSec": null,
+      "score": null,
+      "decision": null,
+      "status": "created",
+      "reason": null,
+      "pexelsIds": [],
+      "updatedAt": "2027-01-02T12:40:44.441Z"
     }
   ]
 }
